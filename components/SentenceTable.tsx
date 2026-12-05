@@ -5,9 +5,9 @@ export function SentenceTable({ story }: { story: DomainStory }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[720px] border-collapse text-left text-sm">
-        <caption className="mb-2 text-left text-[#6d6256]">句子表是依據。圖是從這張表畫出來的。</caption>
+        <caption className="mb-2 text-left text-slate-500">句子表是依據。圖是從這張表畫出來的。</caption>
         <thead>
-          <tr className="border-b border-[#e4d3b8] text-[#6d6256]">
+          <tr className="border-b border-slate-200 text-slate-500">
             <th className="py-2 pr-3 font-medium">編號</th>
             <th className="py-2 pr-3 font-medium">行為者</th>
             <th className="py-2 pr-3 font-medium">活動</th>
@@ -24,7 +24,7 @@ export function SentenceTable({ story }: { story: DomainStory }) {
               .join("、");
             const receiver = sentence.receiverId ? actorOf(story, sentence.receiverId)?.name : "";
             return (
-              <tr key={sentence.id} className="border-b border-[#f0e4d2]">
+              <tr key={sentence.id} className="border-b border-slate-100">
                 <td className="py-2 pr-3">{sentence.id}</td>
                 <td className="py-2 pr-3">{actorOf(story, sentence.actorId)?.name}</td>
                 <td className="py-2 pr-3">{sentence.verb}</td>
@@ -42,7 +42,7 @@ export function SentenceTable({ story }: { story: DomainStory }) {
           })}
         </tbody>
       </table>
-      <p className="mt-2 text-sm text-[#6d6256]">{story.sentences.map((sentence) => sentenceGloss(story, sentence)).join(" ／ ")}</p>
+      <p className="mt-2 text-sm text-slate-500">{story.sentences.map((sentence) => sentenceGloss(story, sentence)).join(" ／ ")}</p>
     </div>
   );
 }

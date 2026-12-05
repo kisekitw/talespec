@@ -47,15 +47,15 @@ export function TraceScreen({ workshop }: { workshop: Workshop }) {
   return (
     <div data-testid="trace-screen" className="space-y-4">
       <div>
-        <h1 className="font-serif text-4xl">追溯</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-[#5c5148]">
+        <h1 className="font-semibold text-4xl">追溯</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
           點任何一張卡片，句子、故事、規則、例子、情境會一起亮起來。兩端都能點回去。編號像 A6-2，是 Alphorn 6 的第 2 句。
         </p>
       </div>
       <div className="grid gap-3 lg:grid-cols-5">
         {order.map((kind) => (
           <section key={kind} className="space-y-2">
-            <h2 className="text-sm text-[#6d6256]">{labels[kind]}</h2>
+            <h2 className="text-sm text-slate-500">{labels[kind]}</h2>
             {graph.nodes
               .filter((node) => node.kind === kind)
               .map((node) => {
@@ -68,16 +68,16 @@ export function TraceScreen({ workshop }: { workshop: Workshop }) {
                     onClick={() => router.replace(`/w/${workshop.id}/trace?node=${encodeURIComponent(node.id)}`)}
                     className={`block w-full rounded-2xl border px-3 py-2 text-left text-sm leading-5 ${
                       node.id === selected
-                        ? "border-[#9c4a24] bg-[#fff1df]"
+                        ? "border-[#9c4a24] bg-slate-50"
                         : on
-                          ? "border-[#e7c9a4] bg-[#fffaf3]"
+                          ? "border-slate-200 bg-white"
                           : "border-transparent bg-[#efe6d8] text-[#8a7d70]"
                     }`}
                   >
                     <span className="font-medium">{node.title}</span>
                     {node.detail ? <span className="mt-1 block text-xs">{node.detail}</span> : null}
                     {destination ? (
-                      <Link href={destination} className="mt-1 block text-xs text-[#9c4a24] underline" onClick={(event) => event.stopPropagation()}>
+                      <Link href={destination} className="mt-1 block text-xs text-[#175CD3] underline" onClick={(event) => event.stopPropagation()}>
                         打開
                       </Link>
                     ) : null}

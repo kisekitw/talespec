@@ -1,11 +1,12 @@
 "use client";
 
+import { PhaseBar } from "@/components/PhaseBar";
 import { Pictogram } from "@/components/Pictogram";
 import { SentenceTable } from "@/components/SentenceTable";
 import { useWorkshops } from "@/components/workshop-context";
 import { hardGrammarNotes, reviewGrammar, sentenceGloss } from "@/lib/domain/grammar";
 import type { ProposedSentence } from "@/lib/ai/facilitator";
-import { blankStory, guideOpening, guideReply, type Suggestion } from "@/lib/facilitation/guide";
+import { blankStory, guideOpening, guideReply, type FacilitationPhase, type Suggestion } from "@/lib/facilitation/guide";
 import type { DomainStory, IconName, Workshop } from "@/lib/domain/types";
 import { useEffect, useMemo, useState } from "react";
 
@@ -62,6 +63,7 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
   const [live, setLive] = useState(false);
   const [liveAvailable, setLiveAvailable] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [phase, setPhase] = useState<FacilitationPhase>("map");
 
   useEffect(() => {
     fetch("/api/ai-status")
@@ -77,6 +79,7 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
     const opening = guideOpening(workshop.id);
     setGuiding(true);
     setStep(0);
+    setPhase(opening.phase);
     setPicture(blankStory(focus));
     setStoryId(focus.id);
     setSuggestions(opening.suggestions);
@@ -110,6 +113,7 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
             workshopTitle: workshop.title,
             storyTitle: shown.title,
             sentences: shown.sentences.map((sentence) => sentenceGloss(shown, sentence)),
+            phase,
             messages: [...bubbles, expertBubble].map((bubble) => ({
               role: bubble.role === "expert" ? "user" : "assistant",
               text: bubble.text,
@@ -136,6 +140,7 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
     const reply = guideReply(workshop, currentStep, trimmed, focus);
     setGuiding(true);
     setStep(reply.step);
+    setPhase(reply.phase);
     setPicture(reply.story);
     setSuggestions(reply.suggestions);
     setBubbles((current) => [...current, { id: `m-${Date.now()}`, role: "moderator", text: reply.say }]);
@@ -145,25 +150,27 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
   }
 
   return (
-    <div data-testid="facilitate-screen" className="grid items-start gap-4 lg:grid-cols-[minmax(300px,380px)_1fr]">
-      <section className="flex h-[calc(100vh-7.5rem)] flex-col rounded-[28px] border border-[#e4d3b8] bg-[#fffaf3] p-4">
+    <div data-testid="facilitate-screen" className="space-y-4">
+      <PhaseBar phase={guiding ? phase : "map"} />
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(300px,380px)_1fr]">
+      <section className="flex h-[calc(100vh-7.5rem)] flex-col rounded-lg border border-slate-200 bg-white p-4">
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <h1 className="font-serif text-3xl">引導</h1>
-          <span className="rounded-full bg-[#f3e6d2] px-2 py-0.5 text-xs text-[#6a4b2b]">主持人兼建模</span>
+          <h1 className="font-semibold text-3xl">引導</h1>
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-[#6a4b2b]">主持人兼建模</span>
         </div>
-        <p className="mb-3 text-sm leading-6 text-[#5c5148]">
+        <p className="mb-3 text-sm leading-6 text-slate-600">
           領域專家用自己的話講。主持人只問工作坊裡該問的問題，並把句子畫上去。不確定的事先標成假設，規則留到實例對照。
         </p>
         <div className="mb-3 flex flex-wrap gap-2">
-          <button type="button" onClick={startGuide} className="rounded-full bg-[#9c4a24] px-3 py-1.5 text-sm text-white">
+          <button type="button" onClick={startGuide} className="rounded-full bg-[#1570EF] px-3 py-1.5 text-sm text-white">
             從頭示範引導
           </button>
           {guiding ? (
-            <button type="button" onClick={stopGuide} className="rounded-full border border-[#e4d3b8] px-3 py-1.5 text-sm">
+            <button type="button" onClick={stopGuide} className="rounded-full border border-slate-200 px-3 py-1.5 text-sm">
               回到完成的示範
             </button>
           ) : null}
-          <label className="flex items-center gap-2 text-sm text-[#5c5148]">
+          <label className="flex items-center gap-2 text-sm text-slate-600">
             <input
               type="checkbox"
               checked={live}
@@ -178,10 +185,10 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
             <p
               key={bubble.id}
               className={`max-w-[95%] rounded-2xl px-3 py-2 text-sm leading-6 ${
-                bubble.role === "moderator" ? "bg-[#fff1df] text-[#3a2718]" : "ml-auto bg-[#e7f1fb] text-[#1d3348]"
+                bubble.role === "moderator" ? "bg-slate-50 text-slate-800" : "ml-auto bg-blue-50 text-slate-800"
               }`}
             >
-              <span className="mb-1 block text-xs text-[#8a7b6c]">{bubble.role === "moderator" ? "主持人" : "領域專家"}</span>
+              <span className="mb-1 block text-xs text-slate-500">{bubble.role === "moderator" ? "主持人" : "領域專家"}</span>
               {bubble.text}
             </p>
           ))}
@@ -194,7 +201,7 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
                 type="button"
                 onClick={() => speak(suggestion.label)}
                 data-testid="suggestion"
-                className="rounded-2xl border border-[#e7c9a4] bg-[#fff8ee] px-3 py-2 text-left text-sm hover:border-[#c4551a]"
+                className="rounded-2xl border border-slate-200 bg-white px-3 py-2 text-left text-sm hover:border-[#1570EF]"
               >
                 {suggestion.label}
               </button>
@@ -213,9 +220,9 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
             onChange={(event) => setDraft(event.target.value)}
             placeholder="用自己的話接下去…"
             aria-label="跟主持人說"
-            className="flex-1 rounded-full border border-[#e4d3b8] bg-white px-4 py-2 text-sm"
+            className="flex-1 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm"
           />
-          <button type="submit" className="rounded-full bg-[#2a2118] px-4 py-2 text-sm text-white" disabled={busy}>
+          <button type="submit" className="rounded-md bg-[#1570EF] px-4 py-2 text-sm text-white" disabled={busy}>
             送出
           </button>
         </form>
@@ -230,7 +237,7 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
                 setStoryId(story.id);
                 if (!guiding) setPicture(story);
               }}
-              className={`rounded-full px-3 py-1 text-sm ${story.id === (guiding ? focus.id : storyId) ? "bg-[#2a2118] text-white" : "bg-[#f3e6d2]"}`}
+              className={`rounded-md px-3 py-1 text-sm ${story.id === (guiding ? focus.id : storyId) ? "bg-[#1570EF] text-white" : "bg-slate-100 text-slate-800"}`}
               disabled={guiding && story.id !== focus.id}
             >
               {story.code}
@@ -238,23 +245,24 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
           ))}
         </div>
         <Pictogram story={shown} activeNumber={shown.sentences.at(-1)?.number ?? null} />
-        <div className="rounded-3xl border border-[#e4d3b8] bg-[#fffaf3] p-4" data-testid="grammar-notes">
-          <h2 className="font-serif text-xl">文法小提醒</h2>
+        <div className="rounded-3xl border border-slate-200 bg-white p-4" data-testid="grammar-notes">
+          <h2 className="font-semibold text-xl">文法小提醒</h2>
           <ul className="mt-2 space-y-1 text-sm leading-6">
             {notes.map((note, index) => (
-              <li key={`${note.rule}-${index}`} className={note.severity === "attention" ? "text-[#9c4a24]" : "text-[#4d453c]"}>
+              <li key={`${note.rule}-${index}`} className={note.severity === "attention" ? "text-[#175CD3]" : "text-slate-700"}>
                 {note.rule}　{note.message}
               </li>
             ))}
           </ul>
         </div>
-        <details className="rounded-3xl border border-[#e4d3b8] bg-[#fffaf3] p-4">
+        <details className="rounded-3xl border border-slate-200 bg-white p-4">
           <summary className="cursor-pointer text-sm">句子表（依據）</summary>
           <div className="mt-3">
             <SentenceTable story={shown} />
           </div>
         </details>
       </section>
+      </div>
     </div>
   );
 }

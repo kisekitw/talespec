@@ -83,8 +83,9 @@ export function buildTrace(workshop: Workshop): TraceGraph {
         detail: example.prose,
         sentenceIds: map.sentenceIds,
       });
-      if (map.rules.length === 0) link(`story:${map.userStoryId}`, `example:${example.id}`);
-      for (const rule of map.rules) link(`rule:${rule.id}`, `example:${example.id}`);
+      const rule = map.rules.find((item) => item.id === example.ruleId);
+      if (rule) link(`rule:${rule.id}`, `example:${example.id}`);
+      else link(`story:${map.userStoryId}`, `example:${example.id}`);
     }
   }
 

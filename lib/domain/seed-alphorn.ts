@@ -38,7 +38,7 @@ const alphorn1: DomainStory = {
     { id: "a1-contract-3", name: "合約", nameEn: "contract", icon: "document" },
     { id: "a1-contract-4", name: "合約", nameEn: "contract", icon: "document" },
     { id: "a1-contract-5", name: "合約", nameEn: "contract", icon: "document" },
-    { id: "a1-risk", name: "風險", nameEn: "risk", icon: "shield" },
+    { id: "a1-risk-obj", name: "風險", nameEn: "risk", icon: "shield" },
     { id: "a1-contract-6", name: "合約", nameEn: "contract", icon: "document" },
     { id: "a1-contract-7", name: "合約", nameEn: "contract", icon: "document" },
     { id: "a1-vote", name: "表決結果", nameEn: "voting result", icon: "vote" },
@@ -121,7 +121,7 @@ const alphorn1: DomainStory = {
       actorId: "a1-risk",
       verb: "評估",
       verbEn: "assesses",
-      objectId: "a1-risk",
+      objectId: "a1-risk-obj",
       links: [{ objectId: "a1-contract-6", preposition: "對", prepositionEn: "for" }],
       natural: "風險經理針對這份合約評估風險。",
     },
@@ -560,6 +560,7 @@ export const alphorn: Workshop = {
       examples: [
         {
           id: "EX-midsize",
+          ruleId: "R-inputs",
           title: "中型車，48 個月",
           prose: "中型車，車價 40000 歐元，租 48 個月，年利率 3.7%，每月 897.80 歐元。",
           headers: ["車", "價格", "期數", "年利率", "月付"],
@@ -594,6 +595,7 @@ export const alphorn: Workshop = {
       examples: [
         {
           id: "EX-longer",
+          ruleId: "R-longer",
           title: "同一台車，租得更久",
           prose: "同一台中型車、同一個價格和利率，租期比 48 個月更長，月付會低於 897.80 歐元。",
           headers: ["車", "價格", "期數", "年利率", "月付"],

@@ -154,6 +154,8 @@ export type StoryMap = {
 
 export type ExampleCard = {
   id: string;
+  /** The blue rule this green note sits under. */
+  ruleId: string;
   title: string;
   prose: string;
   headers?: string[];
@@ -170,7 +172,13 @@ export type ExampleCard = {
     interestPercent: number;
     installment: number;
   };
+  agreed?: boolean;
+  /** Host proposal, visually distinct until a person accepts or rejects it. */
+  proposed?: boolean;
 };
+
+export type EmRule = { id: string; text: string; proposed?: boolean };
+export type EmQuestion = { id: string; text: string; tag: DecisionTag; proposed?: boolean };
 
 export type ExampleMap = {
   id: string;
@@ -179,9 +187,9 @@ export type ExampleMap = {
   /** Yellow card. */
   story: string;
   storyDetail: string;
-  rules: { id: string; text: string }[];
+  rules: EmRule[];
   examples: ExampleCard[];
-  questions: { id: string; text: string; tag: DecisionTag }[];
+  questions: EmQuestion[];
 };
 
 export type Scenario = {

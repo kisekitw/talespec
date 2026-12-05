@@ -4,7 +4,7 @@ import { cloneWorkshops } from "@/lib/domain/workshops";
 import type { Workshop } from "@/lib/domain/types";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 
-const STORAGE_KEY = "shuoshu-desk-v1";
+const STORAGE_KEY = "talespec-v2";
 
 type WorkshopContextValue = {
   ready: boolean;

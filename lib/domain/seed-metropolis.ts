@@ -388,6 +388,7 @@ const lockMap: ExampleMap = {
   examples: [
     {
       id: "EX-3of2",
+      ruleId: "R-count",
       title: "想買 3 張，只剩 2 席",
       prose: "觀眾想買 3 張，現場只剩 2 個位子。",
       headers: ["想買", "現場"],
@@ -398,6 +399,7 @@ const lockMap: ExampleMap = {
     },
     {
       id: "EX-access",
+      ruleId: "R-block",
       title: "4 張裡有 2 張要無障礙座位",
       prose: "觀眾想買 4 張，其中 2 張要無障礙座位。",
       headers: ["想買", "其中"],
@@ -408,6 +410,7 @@ const lockMap: ExampleMap = {
     },
     {
       id: "EX-class",
+      ruleId: "R-count",
       title: "班級要 30 張",
       prose: "一個學校班級要 30 張票。",
       headers: ["誰", "想買"],
@@ -418,6 +421,7 @@ const lockMap: ExampleMap = {
     },
     {
       id: "EX-blocks",
+      ruleId: "R-block",
       title: "要 6 張，只剩 3 組 4 人座",
       prose: "觀眾想買 6 張，現場只剩 3 組、每組 4 個連位。",
       headers: ["想買", "現場"],

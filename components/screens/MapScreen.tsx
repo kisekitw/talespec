@@ -13,14 +13,14 @@ export function MapScreen({ workshop }: { workshop: Workshop }) {
   return (
     <div data-testid="map-screen" className="space-y-5">
       <div>
-        <h1 className="font-serif text-4xl">故事地圖</h1>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-[#5c5148]">
+        <h1 className="font-semibold text-4xl">故事地圖</h1>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
           {workshop.map.persona}想要的是：{workshop.map.goal}。藍色是風箏層的骨幹，粉色是步驟，黃色是故事，綠色是切片目標。
         </p>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-[#5c5148]">{workshop.map.statusNote}</p>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">{workshop.map.statusNote}</p>
       </div>
-      <div className="overflow-x-auto rounded-[28px] border border-[#e4d3b8] bg-[#fffaf3] p-4">
-        <div className="mb-3 flex flex-wrap gap-3 text-xs text-[#5c5148]">
+      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white p-4">
+        <div className="mb-3 flex flex-wrap gap-3 text-xs text-slate-600">
           <Legend swatch="bg-[#d9f2d0]" label="目標與切片" />
           <Legend swatch="bg-[#d7e7fb]" label="骨幹" />
           <Legend swatch="bg-[#f8d5df]" label="步驟" />
@@ -64,9 +64,9 @@ export function MapScreen({ workshop }: { workshop: Workshop }) {
           ))}
         </div>
       ) : null}
-      <section className="rounded-[28px] border border-[#e4d3b8] bg-[#fffaf3] p-4">
-        <h2 className="font-serif text-2xl">切片</h2>
-        <p className="mt-1 text-sm text-[#5c5148]">第 1 片是步行骨架：每個步驟正好一則最薄的故事，一筆交易可以走完。</p>
+      <section className="rounded-lg border border-slate-200 bg-white p-4">
+        <h2 className="font-semibold text-2xl">切片</h2>
+        <p className="mt-1 text-sm text-slate-600">第 1 片是步行骨架：每個步驟正好一則最薄的故事，一筆交易可以走完。</p>
         <ul className="mt-3 space-y-2 text-sm">
           {plan.checks.map((check) => (
             <li key={check.id}>
@@ -75,10 +75,10 @@ export function MapScreen({ workshop }: { workshop: Workshop }) {
           ))}
         </ul>
       </section>
-      <section className="overflow-x-auto rounded-[28px] border border-[#e4d3b8] bg-[#fffaf3] p-4">
-        <h2 className="font-serif text-2xl">句子覆蓋</h2>
+      <section className="overflow-x-auto rounded-lg border border-slate-200 bg-white p-4">
+        <h2 className="font-semibold text-2xl">句子覆蓋</h2>
         <table className="mt-3 w-full min-w-[680px] text-left text-sm">
-          <thead className="text-[#6d6256]">
+          <thead className="text-slate-500">
             <tr>
               <th className="py-2">句子</th>
               <th>活動</th>
@@ -89,7 +89,7 @@ export function MapScreen({ workshop }: { workshop: Workshop }) {
           </thead>
           <tbody>
             {plan.rows.map((row) => (
-              <tr key={row.sentenceId} className="border-t border-[#f0e4d2]">
+              <tr key={row.sentenceId} className="border-t border-slate-100">
                 <td className="py-2">
                   <Link className="underline" href={`/w/${workshop.id}/trace?node=sentence:${row.sentenceId}`}>{row.sentenceId}</Link>
                 </td>
@@ -102,8 +102,8 @@ export function MapScreen({ workshop }: { workshop: Workshop }) {
           </tbody>
         </table>
         {workshop.map.keptWithPeople.length ? (
-          <div className="mt-4 text-sm leading-6 text-[#5c5148]">
-            <p className="font-medium text-[#2a2118]">先留在人身上，不進這張系統骨幹</p>
+          <div className="mt-4 text-sm leading-6 text-slate-600">
+            <p className="font-medium text-slate-900">先留在人身上，不進這張系統骨幹</p>
             {workshop.map.keptWithPeople.map((item) => (
               <p key={item.sentenceId}>{item.sentenceId}　{item.reason}</p>
             ))}

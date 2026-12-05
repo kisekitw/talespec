@@ -1,132 +1,217 @@
 "use client";
 
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { useWorkshops } from "@/components/workshop-context";
+import { applyBoardToWorkshop, proposeNote, syncScenarios, undoBoard, type BoardAction } from "@/lib/domain/example-board";
+import { traceTags } from "@/lib/domain/gherkin";
 import { emCandidateStories } from "@/lib/domain/plan";
-import type { Workshop } from "@/lib/domain/types";
+import type { ExampleMap, Workshop } from "@/lib/domain/types";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type DragEvent } from "react";
 
 const MINUTES = 25;
 
 export function ExampleScreen({ workshop }: { workshop: Workshop }) {
   const params = useSearchParams();
+  const { updateWorkshop } = useWorkshops();
   const candidates = emCandidateStories(workshop);
   const requested = params.get("story");
   const initial = candidates.find((story) => story.id === requested) ?? candidates[0];
   const [storyId, setStoryId] = useState(initial?.id ?? "");
   const map = workshop.exampleMaps.find((item) => item.userStoryId === storyId) ?? workshop.exampleMaps[0];
+  const [histories, setHistories] = useState<Record<string, ExampleMap[]>>({});
   const [seconds, setSeconds] = useState(MINUTES * 60);
   const [running, setRunning] = useState(false);
 
   useEffect(() => {
     if (!running) return;
     const timer = window.setInterval(() => {
-      setSeconds((current) => {
-        if (current <= 1) {
-          setRunning(false);
-          return 0;
-        }
-        return current - 1;
-      });
+      setSeconds((current) => (current <= 1 ? (setRunning(false), 0) : current - 1));
     }, 1000);
     return () => window.clearInterval(timer);
   }, [running]);
 
+  if (!map) return <p className="text-sm text-slate-500">這場沒有標成實例對照候選的故事。</p>;
+
   const others = workshop.map.backbones
     .flatMap((backbone) => backbone.steps.flatMap((step) => step.stories))
     .filter((story) => !story.emCandidate);
+  const clock = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 
-  if (!map) {
-    return <p>這場工作坊還沒有標成實例對照候選的故事。</p>;
+  function apply(action: BoardAction) {
+    updateWorkshop(workshop.id, (item) => applyBoardToWorkshop(item, map.id, action));
+  }
+  function snapshot() {
+    setHistories((current) => ({ ...current, [map.id]: [...(current[map.id] ?? []), map] }));
+  }
+  function commit(action: BoardAction) {
+    snapshot();
+    apply(action);
   }
 
-  const clock = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+  function undo() {
+    const history = { past: histories[map.id] ?? [], present: map };
+    const undone = undoBoard(history);
+    if (undone.present === map) return;
+    setHistories((current) => ({ ...current, [map.id]: undone.past }));
+    updateWorkshop(workshop.id, (item) => ({
+      ...item,
+      exampleMaps: item.exampleMaps.map((board) => (board.id === map.id ? undone.present : board)),
+      scenarios: syncScenarios(
+        item.scenarios,
+        item.exampleMaps.map((board) => (board.id === map.id ? undone.present : board)),
+      ),
+    }));
+  }
+
+  function onDropRule(targetId: string, event: DragEvent) {
+    event.preventDefault();
+    const raw = event.dataTransfer.getData("application/x-note");
+    if (!raw) return;
+    const payload = JSON.parse(raw) as { kind: string; id: string };
+    if (payload.kind === "example") commit({ type: "move-example", id: payload.id, ruleId: targetId });
+    if (payload.kind === "rule") {
+      const ids = map.rules.map((rule) => rule.id);
+      const from = ids.indexOf(payload.id);
+      const to = ids.indexOf(targetId);
+      if (from < 0 || to < 0 || from === to) return;
+      ids.splice(from, 1);
+      ids.splice(to, 0, payload.id);
+      commit({ type: "reorder-rules", ids });
+    }
+  }
 
   return (
     <div data-testid="examples-screen" className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-serif text-4xl">實例對照</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#5c5148]">
-            一次只談一則故事，大約 25 分鐘。黃卡是故事，藍卡是規則，綠卡是例子，紅卡是還沒有答案的問題。沒有決策點的故事不進這一輪。
-          </p>
+          <h1 className="text-xl font-semibold">實例對照</h1>
+          <p className="mt-1 max-w-2xl text-sm text-slate-600">一次一則故事，大約 25 分鐘。便利貼可以改、刪、拖。句子編號是自動加上的，不能改。</p>
         </div>
-        <div className="rounded-3xl bg-[#2a2118] px-4 py-3 text-[#fffaf3]">
-          <p className="text-xs text-[#e7c9a4]">這一輪</p>
-          <p data-testid="em-clock" className="font-serif text-4xl">{clock}</p>
-          <button
-            type="button"
-            className="mt-1 text-sm underline"
-            onClick={() => {
-              if (seconds === 0) setSeconds(MINUTES * 60);
-              setRunning((value) => !value);
-            }}
-          >
+        <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+          <p data-testid="em-clock" className="text-2xl font-semibold tabular-nums">{clock}</p>
+          <button type="button" className="text-xs text-[#175CD3]" onClick={() => { if (seconds === 0) setSeconds(MINUTES * 60); setRunning((value) => !value); }}>
             {running ? "暫停" : seconds === 0 ? "再來一輪" : "開始這一輪"}
           </button>
         </div>
       </div>
-      {seconds === 0 ? (
-        <p className="rounded-2xl bg-[#fff4ec] px-4 py-3 text-sm">
-          時間到。還開著的問題留在紅卡上，沒談完的下一輪再說。不要在這一輪把故事越談越大。
-        </p>
-      ) : null}
       <div className="flex flex-wrap gap-2">
         {candidates.map((story) => (
-          <button
-            key={story.id}
-            type="button"
-            onClick={() => {
-              setStoryId(story.id);
-              setRunning(false);
-              setSeconds(MINUTES * 60);
-            }}
-            className={`rounded-full px-3 py-1 text-sm ${story.id === map.userStoryId ? "bg-[#2a2118] text-white" : "bg-[#f3e6d2]"}`}
-          >
+          <Button key={story.id} type="button" size="sm" variant={story.id === map.userStoryId ? "default" : "outline"} onClick={() => { setStoryId(story.id); setRunning(false); setSeconds(MINUTES * 60); }}>
             {story.title}
-          </button>
+          </Button>
         ))}
       </div>
-      <div className="rounded-[28px] bg-[#e7d3b4] p-4 md:p-6" data-testid="example-board">
-        <article className="mx-auto max-w-xl rounded-2xl bg-[#ffe56a] p-4 shadow-sm">
-          <h2 className="font-serif text-2xl">{map.story}</h2>
-          <p className="mt-2 text-sm leading-6">{map.storyDetail}</p>
-          <p className="mt-2 text-xs text-[#6a5420]">來源 {map.sentenceIds.join("、")}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" size="sm" variant="outline" onClick={undo} disabled={(histories[map.id] ?? []).length === 0}>復原</Button>
+        <Button type="button" size="sm" variant="outline" onClick={() => commit({ type: "add-rule", rule: { id: `rule-${Date.now()}`, text: "新規則" } })}>新增規則</Button>
+        <Button type="button" size="sm" variant="outline" onClick={() => commit({ type: "add-question", question: { id: `q-${Date.now()}`, text: "還沒有答案的問題", tag: "OPEN" } })}>新增問題</Button>
+        <Button type="button" size="sm" variant="secondary" onClick={() => commit(proposeNote(map, `agent-${Date.now()}`))}>請主持人提議</Button>
+      </div>
+      <div className="rounded-lg border border-slate-200 bg-slate-100 p-4" data-testid="example-board">
+        <article className="rounded-md border border-amber-300 bg-amber-100 p-4">
+          <input className="w-full bg-transparent text-base font-semibold" aria-label="故事卡" value={map.story} onFocus={snapshot} onChange={(event) => apply({ type: "edit-story", story: event.target.value, storyDetail: map.storyDetail })} />
+          <textarea className="mt-2 w-full bg-transparent text-sm" aria-label="故事說明" value={map.storyDetail} onFocus={snapshot} onChange={(event) => apply({ type: "edit-story", story: map.story, storyDetail: event.target.value })} />
+          <div className="mt-2 flex flex-wrap gap-1">
+            {map.sentenceIds.map((id) => (
+              <Badge key={id} tone="neutral" title="追溯標記，不能改">@{id}</Badge>
+            ))}
+          </div>
         </article>
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
+        <div className="mt-4 grid gap-3 lg:grid-cols-2">
           {map.rules.map((rule) => (
-            <article key={rule.id} className="rounded-2xl bg-[#8ec5ff] p-4 text-sm leading-6">
-              {rule.text}
-            </article>
+            <section
+              key={rule.id}
+              className={`rounded-md border p-3 ${rule.proposed ? "border-dashed border-blue-400 bg-blue-50" : "border-blue-200 bg-blue-100"}`}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => onDropRule(rule.id, event)}
+            >
+              <div className="flex items-start gap-2" draggable onDragStart={(event) => event.dataTransfer.setData("application/x-note", JSON.stringify({ kind: "rule", id: rule.id }))}>
+                <textarea className="min-h-16 flex-1 bg-transparent text-sm" aria-label="規則" value={rule.text} onFocus={snapshot} onChange={(event) => apply({ type: "edit-rule", id: rule.id, text: event.target.value })} />
+                <button type="button" className="text-xs text-slate-500" onClick={() => commit({ type: "delete-rule", id: rule.id })}>刪除</button>
+              </div>
+              {rule.proposed ? (
+                <div className="mt-2 flex gap-2">
+                  <Badge tone="brand">主持人提議</Badge>
+                  <Button type="button" size="sm" onClick={() => commit({ type: "accept", id: rule.id })}>採用</Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => commit({ type: "reject", id: rule.id })}>不採用</Button>
+                </div>
+              ) : null}
+              <div className="mt-2 space-y-2">
+                {map.examples.filter((example) => example.ruleId === rule.id).map((example) => (
+                  <article
+                    key={example.id}
+                    draggable
+                    onDragStart={(event) => event.dataTransfer.setData("application/x-note", JSON.stringify({ kind: "example", id: example.id }))}
+                    className={`rounded-md border p-3 text-sm ${example.proposed ? "border-dashed border-emerald-500 bg-emerald-50" : "border-emerald-300 bg-emerald-100"}`}
+                  >
+                    <div className="flex justify-between gap-2">
+                      <input className="flex-1 bg-transparent font-medium" aria-label="例子標題" value={example.title} onFocus={snapshot} onChange={(event) => apply({ type: "edit-example", id: example.id, patch: { title: event.target.value } })} />
+                      <button type="button" className="text-xs text-slate-500" onClick={() => commit({ type: "delete-example", id: example.id })}>刪除</button>
+                    </div>
+                    <textarea className="mt-1 w-full bg-transparent" aria-label="例子內容" value={example.prose} onFocus={snapshot} onChange={(event) => apply({ type: "edit-example", id: example.id, patch: { prose: event.target.value } })} />
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      {map.sentenceIds.map((id) => <Badge key={id}>@{id}</Badge>)}
+                      <button type="button" className="text-xs text-[#175CD3]" onClick={() => commit({ type: "agree-example", id: example.id, agreed: !example.agreed })}>
+                        {example.agreed ? "已同意" : "標成已同意"}
+                      </button>
+                      {example.proposed ? (
+                        <>
+                          <Button type="button" size="sm" onClick={() => commit({ type: "accept", id: example.id })}>採用</Button>
+                          <Button type="button" size="sm" variant="outline" onClick={() => commit({ type: "reject", id: example.id })}>不採用</Button>
+                        </>
+                      ) : null}
+                    </div>
+                  </article>
+                ))}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    commit({
+                      type: "add-example",
+                      example: {
+                        id: `ex-${Date.now()}`,
+                        ruleId: rule.id,
+                        title: "新例子",
+                        prose: "寫一個具體的例子。",
+                        given: ["一個具體的前提"],
+                        when: "做這件事",
+                        then: [],
+                      },
+                    })
+                  }
+                >
+                  在這條規則下加例子
+                </Button>
+              </div>
+            </section>
           ))}
         </div>
         <div className="mt-3 grid gap-3 md:grid-cols-2">
-          {map.examples.map((example) => (
-            <article key={example.id} className="rounded-2xl bg-[#9ad69a] p-4 text-sm leading-6">
-              <h3 className="font-medium">{example.title}</h3>
-              <p className="mt-1">{example.prose}</p>
+          {map.questions.map((question) => (
+            <article key={question.id} className={`rounded-md border p-3 text-sm ${question.proposed ? "border-dashed border-red-400 bg-red-50" : "border-red-200 bg-red-100"}`}>
+              <textarea className="w-full bg-transparent" aria-label="問題" value={question.text} onFocus={snapshot} onChange={(event) => apply({ type: "edit-question", id: question.id, text: event.target.value })} />
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Badge tone="danger">{question.tag}</Badge>
+                {question.proposed ? <Badge tone="brand">主持人提議</Badge> : null}
+                <Button type="button" size="sm" variant="outline" onClick={() => commit({ type: "question-to-rule", id: question.id, ruleId: `rule-${question.id}` })}>改成規則</Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => commit({ type: "delete-question", id: question.id })}>刪除</Button>
+                {question.proposed ? <Button type="button" size="sm" onClick={() => commit({ type: "accept", id: question.id })}>採用</Button> : null}
+              </div>
             </article>
           ))}
-        </div>
-        <div className="mt-3 grid gap-3 md:grid-cols-2">
-          {map.questions.length ? (
-            map.questions.map((question) => (
-              <article key={question.id} className="rounded-2xl bg-[#ff9d9d] p-4 text-sm leading-6">
-                [{question.tag}] {question.text}
-              </article>
-            ))
-          ) : (
-            <p className="text-sm text-[#5c4632]">這一輪還沒有紅卡。例子若把規則問住，再寫上去。</p>
-          )}
         </div>
       </div>
-      <section className="rounded-3xl border border-[#e4d3b8] bg-[#fffaf3] p-4 text-sm leading-6">
-        <h2 className="font-serif text-2xl">這一輪不談</h2>
-        <p className="text-[#5c5148]">下面這些故事沒有決策點註記，所以留在地圖上，不開實例對照。</p>
-        <ul className="mt-2 columns-1 gap-6 md:columns-2">
-          {others.map((story) => (
-            <li key={story.id} className="text-[#6d6256]">{story.title}</li>
-          ))}
+      <section className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
+        <h2 className="text-sm font-medium text-slate-900">這一輪不談</h2>
+        <p>沒有決策點的故事留在地圖上。</p>
+        <ul className="mt-2 columns-2">
+          {others.map((story) => <li key={story.id}>{story.title}</li>)}
         </ul>
+        <p className="mt-2 text-xs">追溯標記 {traceTags(map.sentenceIds)} 會寫進 Gherkin，不能在這裡刪掉。</p>
       </section>
     </div>
   );

@@ -71,8 +71,8 @@ export function ReplayScreen({ workshop }: { workshop: Workshop }) {
     <div data-testid="replay-screen" className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-serif text-4xl">重述</h1>
-          <p className="mt-1 max-w-2xl text-sm leading-6 text-[#5c5148]">
+          <h1 className="font-semibold text-4xl">重述</h1>
+          <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">
             從頭再說一次，一句一句給領域專家看。問的只有：這樣對嗎？
           </p>
         </div>
@@ -82,7 +82,7 @@ export function ReplayScreen({ workshop }: { workshop: Workshop }) {
               key={item.id}
               type="button"
               onClick={() => choose(item.id)}
-              className={`rounded-full px-3 py-1 text-sm ${item.id === story.id ? "bg-[#2a2118] text-white" : "bg-[#f3e6d2]"}`}
+              className={`rounded-md px-3 py-1 text-sm ${item.id === story.id ? "bg-[#1570EF] text-white" : "bg-slate-100 text-slate-800"}`}
             >
               {item.code}
             </button>
@@ -90,31 +90,31 @@ export function ReplayScreen({ workshop }: { workshop: Workshop }) {
         </div>
       </div>
       <Pictogram story={story} activeNumber={number > 0 ? number : null} scrollToActive frame="short" />
-      <section className="rounded-[28px] bg-[#2a2118] px-6 py-8 text-[#fffaf3]">
-        <p className="text-sm text-[#e7c9a4]">{number === 0 ? "準備從頭開始" : `第 ${number} 句 · ${sentence?.id}`}</p>
-        <p data-testid="replay-line" className="mt-3 font-serif text-4xl leading-tight md:text-5xl">
+      <section className="rounded-lg border border-slate-200 bg-white px-6 py-6 text-slate-900">
+        <p className="text-sm text-slate-500">{number === 0 ? "準備從頭開始" : `第 ${number} 句 · ${sentence?.id}`}</p>
+        <p data-testid="replay-line" className="mt-3 text-3xl font-semibold leading-tight md:text-4xl">
           {number === 0 ? "我們從第一句再聽一次。" : sentence?.natural}
         </p>
-        {sentence?.annotation ? <p className="mt-4 text-lg text-[#f3e6d2]">旁邊註著：{sentence.annotation}</p> : null}
+        {sentence?.annotation ? <p className="mt-3 text-base text-slate-600">旁邊註著：{sentence.annotation}</p> : null}
         <div className="mt-6 flex flex-wrap items-center gap-2">
-          <button type="button" className="rounded-full bg-white/10 px-4 py-2" onClick={() => { setNumber(0); setPlaying(false); }}>
+          <button type="button" className="rounded-md border border-slate-200 px-3 py-1.5 text-sm" onClick={() => { setNumber(0); setPlaying(false); }}>
             從頭
           </button>
-          <button type="button" className="rounded-full bg-white/10 px-4 py-2" onClick={() => setNumber((current) => Math.max(0, current - 1))}>
+          <button type="button" className="rounded-md border border-slate-200 px-3 py-1.5 text-sm" onClick={() => setNumber((current) => Math.max(0, current - 1))}>
             上一句
           </button>
-          <button type="button" className="rounded-full bg-white/10 px-4 py-2" onClick={() => setNumber((current) => Math.min(story.sentences.length, current + 1))}>
+          <button type="button" className="rounded-md border border-slate-200 px-3 py-1.5 text-sm" onClick={() => setNumber((current) => Math.min(story.sentences.length, current + 1))}>
             下一句
           </button>
-          <button type="button" className="rounded-full bg-[#e7c9a4] px-4 py-2 text-[#2a2118]" onClick={() => { setNumber(number === 0 ? 1 : number); setPlaying(true); }}>
+          <button type="button" className="rounded-md bg-[#1570EF] px-3 py-1.5 text-sm text-white" onClick={() => { setNumber(number === 0 ? 1 : number); setPlaying(true); }}>
             {playing ? "播放中" : "連續播放"}
           </button>
         </div>
         {sentence ? (
-          <div className="mt-6 border-t border-white/15 pt-4">
-            <p className="text-lg">這樣對嗎？</p>
+          <div className="mt-6 border-t border-slate-200 pt-4">
+            <p className="text-base font-medium">這樣對嗎？</p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" className="rounded-full bg-[#f4e7c5] px-4 py-2 text-[#2a2118]" onClick={() => answer("yes")}>
+              <button type="button" className="rounded-md bg-[#1570EF] px-4 py-2 text-sm text-white" onClick={() => answer("yes")}>
                 對
               </button>
               <input
@@ -122,9 +122,9 @@ export function ReplayScreen({ workshop }: { workshop: Workshop }) {
                 onChange={(event) => setNote(event.target.value)}
                 placeholder="不對的話，補一句…"
                 aria-label="補充"
-                className="min-w-64 flex-1 rounded-full bg-white/10 px-4 py-2 text-[#fffaf3] placeholder:text-white/50"
+                className="min-w-64 flex-1 rounded-md border border-slate-200 px-3 py-2 text-sm"
               />
-              <button type="button" className="rounded-full border border-white/30 px-4 py-2" onClick={() => answer("no")}>
+              <button type="button" className="rounded-md border border-slate-200 px-4 py-2 text-sm" onClick={() => answer("no")}>
                 不對，我補充
               </button>
             </div>

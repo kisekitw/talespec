@@ -6,6 +6,7 @@ const bodySchema = z.object({
   workshopTitle: z.string(),
   storyTitle: z.string(),
   sentences: z.array(z.string()),
+  phase: z.string().optional(),
   messages: z.array(z.object({ role: z.enum(["user", "assistant"]), text: z.string() })).max(40),
 });
 
