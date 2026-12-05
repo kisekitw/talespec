@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { diagramTitle, reviewGrammar } from "@/lib/domain/grammar";
-import { boxesOverlap, layoutDiagram } from "./layout";
+import { boxesOverlap, labelClearsNames, layoutDiagram } from "./layout";
 import { workshops } from "@/lib/domain/workshops";
 import { guideOpening, guideReply, FACILITATION_PHASES } from "@/lib/facilitation/guide";
 
@@ -25,6 +25,17 @@ describe("pictographic grammar on the laid-out diagram", () => {
             expect(boxesOverlap(diagram.nodes[i]!, diagram.nodes[j]!), `${story.id} ${diagram.nodes[i]!.id} overlaps ${diagram.nodes[j]!.id}`).toBe(false);
           }
         }
+        for (const edge of diagram.edges) {
+          for (const node of diagram.nodes) {
+            expect(labelClearsNames(edge, node), `${story.id} ${edge.label} on ${node.name}`).toBe(true);
+          }
+          if (edge.label) {
+            expect(edge.labelX, story.id).toBeGreaterThanOrEqual(0);
+            expect(edge.labelY, story.id).toBeGreaterThanOrEqual(0);
+            expect(edge.labelX + edge.labelW, `${story.id} ${edge.label}`).toBeLessThanOrEqual(diagram.width);
+            expect(edge.labelY + edge.labelH, `${story.id} ${edge.label}`).toBeLessThanOrEqual(diagram.height);
+          }
+        }
 
         for (const sentence of story.sentences) {
           const activity = diagram.edges.find((edge) => edge.id === `${sentence.id}-verb`);
@@ -38,6 +49,16 @@ describe("pictographic grammar on the laid-out diagram", () => {
           if (sentence.annotation) {
             expect(diagram.nodes.some((node) => node.id === `note:${sentence.id}`)).toBe(true);
           }
+          const actorNode = diagram.nodes.find((node) => node.id === sentence.actorId);
+          const objectNode = diagram.nodes.find((node) => node.id === sentence.objectId);
+          expect(actorNode && objectNode).toBeTruthy();
+          if (actorNode && objectNode) {
+            const distance = Math.hypot(
+              actorNode.x + actorNode.width / 2 - (objectNode.x + objectNode.width / 2),
+              actorNode.y + 30 - (objectNode.y + 30),
+            );
+            expect(distance, `${sentence.id} chain`).toBeLessThan(380);
+          }
           expect(sentence.verb).not.toMatch(/如果|若是|假如/);
         }
       }
@@ -50,6 +71,8 @@ describe("facilitation follows the book recipe", () => {
     for (const workshop of workshops) {
       const full = workshop.stories.find((story) => story.id === workshop.focusStoryId)!;
       const seen = new Set<string>([guideOpening(workshop.id).phase]);
+      const order = FACILITATION_PHASES.map((phase) => phase.id);
+      let cursor = 0;
       let step = 0;
       let suggestions = guideOpening(workshop.id).suggestions;
       for (let guard = 0; guard < 40; guard += 1) {
@@ -57,10 +80,13 @@ describe("facilitation follows the book recipe", () => {
         if (!label) break;
         const reply = guideReply(workshop, step, label, full);
         expect(reply.held, `${workshop.id} ${label}`).toBe(false);
+        const index = order.indexOf(reply.phase);
+        expect(index, `${workshop.id} ${reply.phase}`).toBeGreaterThanOrEqual(cursor);
+        cursor = index;
         seen.add(reply.phase);
         step = reply.step;
         suggestions = reply.suggestions;
-        if (reply.done) break;
+        if (reply.enterStoryMap || reply.done) break;
       }
       for (const phase of FACILITATION_PHASES) expect(seen.has(phase.id), `${workshop.id} ${phase.id}`).toBe(true);
     }

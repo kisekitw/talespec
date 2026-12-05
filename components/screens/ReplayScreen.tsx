@@ -1,6 +1,8 @@
 "use client";
 
 import { Pictogram } from "@/components/Pictogram";
+import { StoryNavigator } from "@/components/StoryNavigator";
+import { linksFrom } from "@/lib/domain/hierarchy";
 import { useWorkshops } from "@/components/workshop-context";
 import type { Workshop } from "@/lib/domain/types";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -18,6 +20,7 @@ export function ReplayScreen({ workshop }: { workshop: Workshop }) {
   const [number, setNumber] = useState(queryNumber > 0 ? queryNumber : 0);
   const [playing, setPlaying] = useState(false);
   const [note, setNote] = useState("");
+  const [drillFor, setDrillFor] = useState<string | null>(null);
   const sentence = story.sentences.find((item) => item.number === number);
 
   useEffect(() => {
@@ -84,14 +87,33 @@ export function ReplayScreen({ workshop }: { workshop: Workshop }) {
               onClick={() => choose(item.id)}
               className={`rounded-md px-3 py-1 text-sm ${item.id === story.id ? "bg-[#1570EF] text-white" : "bg-slate-100 text-slate-800"}`}
             >
-              {item.code}
+              {item.title}
             </button>
           ))}
         </div>
       </div>
-      <Pictogram story={story} activeNumber={number > 0 ? number : null} scrollToActive frame="short" />
+      <StoryNavigator workshop={workshop} storyId={story.id} onOpen={choose} />
+      {drillFor ? (
+        <div className="flex flex-wrap gap-2">
+          {linksFrom(workshop, story.id, drillFor).map((link) => {
+            const child = workshop.stories.find((item) => item.id === link.childStoryId);
+            return (
+              <button key={link.childStoryId} type="button" className="rounded-md border border-slate-200 bg-white px-3 py-1 text-sm" onClick={() => child && choose(child.id)}>
+                打開：{child?.title}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+      <Pictogram
+        story={story}
+        visibleThrough={number}
+        activeNumber={number > 0 ? number : null}
+        drillSentenceIds={story.sentences.filter((sentence) => linksFrom(workshop, story.id, sentence.id).length > 0).map((sentence) => sentence.id)}
+        onDrill={setDrillFor}
+      />
       <section className="rounded-lg border border-slate-200 bg-white px-6 py-6 text-slate-900">
-        <p className="text-sm text-slate-500">{number === 0 ? "準備從頭開始" : `第 ${number} 句 · ${sentence?.id}`}</p>
+        <p className="text-sm text-slate-500">{number === 0 ? "準備從頭開始" : `第 ${number} 句`}</p>
         <p data-testid="replay-line" className="mt-3 text-3xl font-semibold leading-tight md:text-4xl">
           {number === 0 ? "我們從第一句再聽一次。" : sentence?.natural}
         </p>

@@ -220,6 +220,20 @@ export type ChatMessage = {
   text: string;
 };
 
+/** A coarse actor may become several roles in the finer story. */
+export type ActorSplit = {
+  parentActorId: string;
+  childActorIds: string[];
+};
+
+/** One or more coarse sentences are refined by a finer story. Variants share the same parent sentences. */
+export type RefinementLink = {
+  parentStoryId: string;
+  parentSentenceIds: string[];
+  childStoryId: string;
+  actorSplits: ActorSplit[];
+};
+
 export type Workshop = {
   id: string;
   title: string;
@@ -232,6 +246,7 @@ export type Workshop = {
   map: StoryMap;
   exampleMaps: ExampleMap[];
   scenarios: Scenario[];
+  refinements: RefinementLink[];
   /** Transcript of the finished demo session. */
   transcript: ChatMessage[];
 };

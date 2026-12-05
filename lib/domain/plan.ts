@@ -96,7 +96,9 @@ export function planWorkshop(workshop: Workshop): SlicePlan {
       continue;
     }
     skeleton.push(itemFromStory(thinnest, entry.step, entry.backboneId));
-    const rest = entry.step.stories.filter((story) => story.id !== thinnest.id);
+    const rest = entry.step.stories
+      .filter((story) => story.id !== thinnest.id)
+      .sort((a, b) => a.priority - b.priority || a.thinRank - b.thinRank || a.id.localeCompare(b.id));
     if (rest.length) {
       laterByStep.push({
         stepId: entry.step.id,
@@ -106,25 +108,23 @@ export function planWorkshop(workshop: Workshop): SlicePlan {
     }
   }
 
-  const slices: Slice[] = [
-    {
-      index: 1,
-      name: "步行骨架",
-      goal: workshop.map.sliceGoals[0] ?? "",
-      items: skeleton,
-    },
-  ];
-
-  for (let i = 0; i < laterByStep.length; i += 2) {
-    const chunk = laterByStep.slice(i, i + 2);
-    const index = slices.length + 1;
-    slices.push({
-      index,
-      name: `加厚 ${index - 1}`,
-      goal: workshop.map.sliceGoals[index - 1] ?? "",
-      items: chunk.flatMap((group) => group.items),
-    });
+  const release2: SliceItem[] = [];
+  const release3: SliceItem[] = [];
+  for (const group of laterByStep) {
+    const [next, ...after] = group.items;
+    if (next) release2.push(next);
+    release3.push(...after);
   }
+  const fallbackGoals = [
+    "走完一筆最薄的交易。",
+    "補上下一層真正會碰到的做法。",
+    "其餘的留到第三次釋出，不擋第一筆交易。",
+  ];
+  const slices: Slice[] = [
+    { index: 1, name: "步行骨架", goal: workshop.map.sliceGoals[0]?.trim() || fallbackGoals[0]!, items: skeleton },
+    { index: 2, name: "第二次釋出", goal: workshop.map.sliceGoals[1]?.trim() || fallbackGoals[1]!, items: release2 },
+    { index: 3, name: "第三次釋出", goal: workshop.map.sliceGoals[2]?.trim() || fallbackGoals[2]!, items: release3 },
+  ];
 
   const storySlice = new Map<string, number[]>();
   for (const slice of slices) {
@@ -237,10 +237,10 @@ function evaluatePlan(
     },
     {
       id: "R6",
-      pass: workshop.map.status === "confirmed" || workshop.map.openQuestions.length > 0,
+      pass: workshop.map.status === "confirmed",
       message:
         workshop.map.status === "confirmed"
-          ? "這張地圖在示範資料裡視為已經跟團隊確認過。"
+          ? "這張地圖已經確認，可以切片。"
           : "地圖上還有開放問題。正式切片前要先停下來問人。",
     },
   ];

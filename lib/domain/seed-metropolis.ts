@@ -289,7 +289,7 @@ const metropolis3: DomainStory = {
   scope: fine,
   setting: "跟順利的路同一位沒有訂閱的觀眾、同一個售票口。差別是這一場已經沒有位子。前三句相同，從第 4 句起換一條路。",
   referenceStoryId: "M2",
-  colorLegend: "橘色＝與 Metropolis 2 不同的句子",
+  colorLegend: "橘色是跟順利買到票不一樣的部分",
   actors: [
     { id: "m3-goer", name: "觀眾", nameEn: "moviegoer", kind: "person", icon: "person" },
     { id: "m3-cashier", name: "收銀員", nameEn: "cashier", kind: "person", icon: "person" },
@@ -471,18 +471,38 @@ export const metropolis: Workshop = {
   goal: "買到想看的那一場的票",
   focusStoryId: "M2",
   stories: [metropolis1, metropolis2, metropolis3],
+  refinements: [
+    {
+      parentStoryId: "M1",
+      parentSentenceIds: ["M1-1"],
+      childStoryId: "M2",
+      actorSplits: [
+        { parentActorId: "m1-goer", childActorIds: ["m2-goer"] },
+        { parentActorId: "m1-cashier", childActorIds: ["m2-cashier"] },
+      ],
+    },
+    {
+      parentStoryId: "M1",
+      parentSentenceIds: ["M1-1"],
+      childStoryId: "M3",
+      actorSplits: [
+        { parentActorId: "m1-goer", childActorIds: ["m3-goer"] },
+        { parentActorId: "m1-cashier", childActorIds: ["m3-cashier"] },
+      ],
+    },
+  ],
   map: {
     persona: "觀眾／收銀員",
     goal: "在售票口完成一筆買票",
     sourceStoryIds: ["M2", "M3"],
     status: "awaiting-confirmation",
     statusNote:
-      "書裡的 Metropolis 4 說，售票系統先要支援第 2、3、6 句。賣完之後要不要由系統開口，還沒拍板。正式切片前要先停下來問。",
+      "買票這一則粗故事，底下有順利買到和這一場賣完兩種走法。系統先支援拿出座位表、找空位、把位子標成已售。賣完之後要不要由系統開口，還沒拍板。",
     backbones: [
       {
         id: "MB1",
         title: "用系統管座位",
-        note: "只把書中點名要由系統支援的活動放進骨幹。",
+        note: "這一欄細化的是「觀眾向收銀員買票」。",
         steps: [
           {
             id: "MS-plan",
@@ -548,7 +568,7 @@ export const metropolis: Workshop = {
       },
     ],
     keptWithPeople: [
-      { sentenceId: "M2-1", reason: "口頭說出場次。Metropolis 4 沒有把這一句列為系統第一批要做的事。" },
+      { sentenceId: "M2-1", reason: "口頭說出場次。這一輪先不做成系統功能。" },
       { sentenceId: "M2-4", reason: "建議位子、提到放映語言，仍是收銀員跟觀眾說話。語言是小變化，記成註記。" },
       { sentenceId: "M2-5", reason: "觀眾自己選定位子。" },
       { sentenceId: "M2-7", reason: "把場次和位子寫到票上，這一輪先留在人身上。" },
@@ -560,7 +580,7 @@ export const metropolis: Workshop = {
     openQuestions: [
       {
         tag: "OPEN",
-        text: "賣完之後，要由系統建議另一場（M3-4、M3-5），還是仍由收銀員口頭說？",
+        text: "賣完之後，要由系統建議另一場，還是仍由收銀員口頭說？",
       },
     ],
     sliceGoals: [

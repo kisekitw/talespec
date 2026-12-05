@@ -2,7 +2,6 @@
 
 import { Glyph } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { diagramTitle } from "@/lib/domain/grammar";
 import { layoutDiagram, type DiagramModel } from "@/lib/diagram/layout";
 import type { DomainStory, Sentence } from "@/lib/domain/types";
 import { actorOf } from "@/lib/domain/grammar";
@@ -32,17 +31,47 @@ function edgePath(points: { x: number; y: number }[]) {
   return points.map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`).join(" ");
 }
 
+function reveal(story: DomainStory, through: number | null): DomainStory {
+  if (through == null) return story;
+  const sentences = story.sentences.filter((sentence) => sentence.number > 0 && sentence.number <= through);
+  const actorIds = new Set<string>();
+  const objectIds = new Set<string>();
+  for (const sentence of sentences) {
+    actorIds.add(sentence.actorId);
+    if (sentence.receiverId) actorIds.add(sentence.receiverId);
+    objectIds.add(sentence.objectId);
+    for (const link of sentence.links) objectIds.add(link.objectId);
+  }
+  return {
+    ...story,
+    actors: story.actors.filter((actor) => actorIds.has(actor.id)),
+    objects: story.objects.filter((object) => objectIds.has(object.id)),
+    sentences,
+    groups: (story.groups ?? [])
+      .map((group) => ({ ...group, sentenceIds: group.sentenceIds.filter((id) => sentences.some((sentence) => sentence.id === id)) }))
+      .filter((group) => group.sentenceIds.length > 0),
+  };
+}
+
 export function Pictogram({
   story,
   activeNumber = null,
+  visibleThrough = null,
   showGroups = true,
+  drillSentenceIds = [],
+  onDrill,
 }: {
   story: DomainStory;
   activeNumber?: number | null;
+  /** Egon-style replay: only sentences 1..n are on the canvas. */
+  visibleThrough?: number | null;
   showGroups?: boolean;
+  drillSentenceIds?: string[];
+  onDrill?: (sentenceId: string) => void;
   scrollToActive?: boolean;
   frame?: "tall" | "short";
 }) {
+  const drawn = useMemo(() => reveal(story, visibleThrough), [story, visibleThrough]);
   const [model, setModel] = useState<DiagramModel | null>(null);
   const [view, setView] = useState<ViewBox>({ x: 0, y: 0, w: 800, h: 480 });
   const fitted = useRef<ViewBox>({ x: 0, y: 0, w: 800, h: 480 });
@@ -51,17 +80,18 @@ export function Pictogram({
   const signature = useMemo(
     () =>
       JSON.stringify({
-        id: story.id,
-        actors: story.actors.map((actor) => actor.id),
-        objects: story.objects.map((object) => object.id),
-        sentences: story.sentences.map((sentence) => [sentence.id, sentence.verb, sentence.annotation, sentence.differs]),
+        id: drawn.id,
+        through: visibleThrough,
+        actors: drawn.actors.map((actor) => actor.id),
+        objects: drawn.objects.map((object) => object.id),
+        sentences: drawn.sentences.map((sentence) => [sentence.id, sentence.verb, sentence.annotation, sentence.differs]),
       }),
-    [story],
+    [drawn, visibleThrough],
   );
 
   useEffect(() => {
     let cancelled = false;
-    layoutDiagram(story).then((next) => {
+    layoutDiagram(drawn).then((next) => {
       if (cancelled) return;
       setModel(next);
       const box = { x: -8, y: -8, w: next.width + 16, h: next.height + 16 };
@@ -96,16 +126,16 @@ export function Pictogram({
     return () => svg.removeEventListener("wheel", onWheel);
   }, [model]);
 
-  const involved = (sentenceIds: string[]) => {
-    if (activeNumber == null) return true;
-    return story.sentences.some((sentence) => sentence.number === activeNumber && sentenceIds.includes(sentence.id));
+  const isCurrent = (sentenceIds: string[]) => {
+    if (activeNumber == null) return false;
+    return drawn.sentences.some((sentence) => sentence.number === activeNumber && sentenceIds.includes(sentence.id));
   };
 
   return (
     <figure className="overflow-hidden rounded-lg border border-slate-200 bg-white" data-testid="pictogram">
       <figcaption className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 px-4 py-3">
         <div>
-          <p className="text-sm font-medium text-slate-900">{diagramTitle(story)}</p>
+          <p className="text-sm font-medium text-slate-900">{story.title}</p>
           <p className="mt-1 max-w-3xl text-xs leading-5 text-slate-500">{story.setting}</p>
           {story.colorLegend ? <p className="mt-1 text-xs text-orange-700">{story.colorLegend}</p> : null}
         </div>
@@ -123,13 +153,15 @@ export function Pictogram({
         </div>
       </figcaption>
       <div className="relative h-[560px] bg-[linear-gradient(to_right,#f1f5f9_1px,transparent_1px),linear-gradient(to_bottom,#f1f5f9_1px,transparent_1px)] bg-[size:24px_24px]">
-        {!model || (story.sentences.length === 0 && story.actors.length === 0) ? (
-          <div className="grid h-full place-items-center text-sm text-slate-500">還沒有句子。請領域專家從第一句開始。</div>
+        {!model || drawn.sentences.length === 0 ? (
+          <div className="grid h-full place-items-center px-6 text-center text-sm text-slate-500">
+            {visibleThrough === 0 ? "從第一句開始。已經說過的句子會留在畫面上。" : "還沒有句子。請領域專家從第一句開始。"}
+          </div>
         ) : (
           <svg
             ref={svgRef}
             role="img"
-            aria-label={diagramTitle(story)}
+            aria-label={`${story.title}。${story.setting}`}
             viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
             className="h-full w-full cursor-grab touch-none"
             onPointerDown={(event) => {
@@ -165,23 +197,23 @@ export function Pictogram({
                 </g>
               ))}
             {model.edges.map((edge) => {
-              const on = involved([edge.sentenceId]);
-              const color = edge.emphasis ? "#C2410C" : "#334155";
-              const numberAt = edge.number ? pointAlong(edge.points, 26) : null;
+              const current = isCurrent([edge.sentenceId]);
+              const color = current ? "#1570EF" : edge.emphasis ? "#C2410C" : "#1e293b";
+              const numberAt = edge.number ? pointAlong(edge.points, 28) : null;
               return (
-                <g key={edge.id} opacity={on ? 1 : 0.16}>
+                <g key={edge.id}>
                   <path
                     d={edgePath(edge.points)}
                     fill="none"
                     stroke={color}
-                    strokeWidth={edge.number ? 1.7 : 1.25}
+                    strokeWidth={edge.number ? 2.2 : 1.6}
                     strokeDasharray={edge.dashed ? "4 4" : undefined}
                     markerEnd={edge.dashed ? undefined : edge.emphasis ? `url(#arrow-hot-${story.id})` : `url(#arrow-${story.id})`}
                   />
                   {numberAt && edge.number ? (
                     <g>
-                      <circle cx={numberAt.x} cy={numberAt.y} r="11" fill="#fff" stroke="#1570EF" />
-                      <text x={numberAt.x} y={numberAt.y + 4} textAnchor="middle" fontSize="11" fill="#175CD3">
+                      <circle cx={numberAt.x} cy={numberAt.y} r="13" fill="#fff" stroke="#1570EF" strokeWidth="1.6" />
+                      <text x={numberAt.x} y={numberAt.y + 5} textAnchor="middle" fontSize="13" fontWeight="600" fill="#175CD3">
                         {edge.number}
                       </text>
                     </g>
@@ -189,7 +221,7 @@ export function Pictogram({
                   {edge.label ? (
                     <g>
                       <rect x={edge.labelX} y={edge.labelY} width={edge.labelW} height={edge.labelH} rx="4" fill="#fff" stroke="#e2e8f0" />
-                      <text x={edge.labelX + edge.labelW / 2} y={edge.labelY + 14} textAnchor="middle" fontSize="12" fill={color}>
+                      <text x={edge.labelX + edge.labelW / 2} y={edge.labelY + 15} textAnchor="middle" fontSize="14" fill={color}>
                         {edge.label}
                       </text>
                     </g>
@@ -198,32 +230,35 @@ export function Pictogram({
               );
             })}
             {model.nodes.map((node) => {
-              const on = involved(node.sentenceIds);
+              const current = isCurrent(node.sentenceIds);
               return (
-                <g key={node.id} opacity={on ? 1 : 0.2} transform={`translate(${node.x} ${node.y})`}>
+                <g key={node.id} transform={`translate(${node.x} ${node.y})`}>
+                  {current && node.kind !== "note" ? (
+                    <rect x="4" y="0" width={node.width - 8} height="58" rx="10" fill="#eff6ff" stroke="#1570EF" strokeWidth="1.5" />
+                  ) : null}
                   {node.kind === "actor" ? (
-                    <circle cx={node.width / 2} cy="28" r="22" fill="#eff6ff" stroke="#1570EF" />
+                    <circle cx={node.width / 2} cy="28" r="24" fill="#eff6ff" stroke={current ? "#1570EF" : "#334155"} strokeWidth="1.6" />
                   ) : null}
                   {node.kind === "note" ? (
-                    <rect width={node.width} height={node.height} rx="6" fill="#fff" stroke="#cbd5e1" strokeDasharray="4 3" />
+                    <rect width={node.width} height={node.height} rx="6" fill="#fffbeb" stroke="#d97706" strokeDasharray="4 3" />
                   ) : null}
                   {node.kind !== "note" && node.icon ? (
-                    <g transform={`translate(${node.width / 2 - 16} 10)`} color={node.emphasis ? "#C2410C" : "#0f172a"}>
-                      <Glyph name={node.icon} size={32} />
+                    <g transform={`translate(${node.width / 2 - 18} 8)`} color={node.emphasis ? "#C2410C" : "#0f172a"}>
+                      <Glyph name={node.icon} size={36} />
                     </g>
                   ) : null}
                   {node.kind === "note" ? (
                     node.lines?.map((line, index) => (
-                      <text key={line + index} x="10" y={18 + index * 16} fontSize="12" fill="#334155">
+                      <text key={line + index} x="10" y={18 + index * 16} fontSize="13" fill="#334155">
                         {line}
                       </text>
                     ))
                   ) : (
                     <>
-                      <text x={node.width / 2} y="72" textAnchor="middle" fontSize="13" fill={node.emphasis ? "#C2410C" : "#0f172a"}>
+                      <text x={node.width / 2} y="70" textAnchor="middle" fontSize="15" fontWeight="600" fill={node.emphasis ? "#C2410C" : "#0f172a"}>
                         {node.name}
                       </text>
-                      <text x={node.width / 2} y="86" textAnchor="middle" fontSize="10" fill="#64748b">
+                      <text x={node.width / 2} y="84" textAnchor="middle" fontSize="11" fill="#64748b">
                         {node.nameEn}
                       </text>
                     </>
@@ -231,6 +266,29 @@ export function Pictogram({
                 </g>
               );
             })}
+            {model.edges
+              .filter((edge) => edge.number && drillSentenceIds.includes(edge.sentenceId))
+              .map((edge) => {
+                const at = edge.points.at(-1);
+                if (!at) return null;
+                return (
+                  <g
+                    key={`drill-${edge.sentenceId}`}
+                    transform={`translate(${at.x + 8} ${at.y - 28})`}
+                    style={{ cursor: "pointer" }}
+                    onPointerDown={(event) => event.stopPropagation()}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onDrill?.(edge.sentenceId);
+                    }}
+                  >
+                    <rect width="64" height="20" rx="10" fill="#fff" stroke="#1570EF" />
+                    <text x="32" y="14" textAnchor="middle" fontSize="11" fill="#175CD3">
+                      更細
+                    </text>
+                  </g>
+                );
+              })}
           </svg>
         )}
       </div>

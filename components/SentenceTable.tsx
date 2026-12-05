@@ -25,7 +25,7 @@ export function SentenceTable({ story }: { story: DomainStory }) {
             const receiver = sentence.receiverId ? actorOf(story, sentence.receiverId)?.name : "";
             return (
               <tr key={sentence.id} className="border-b border-slate-100">
-                <td className="py-2 pr-3">{sentence.id}</td>
+                <td className="py-2 pr-3">{sentence.number}</td>
                 <td className="py-2 pr-3">{actorOf(story, sentence.actorId)?.name}</td>
                 <td className="py-2 pr-3">{sentence.verb}</td>
                 <td className="py-2 pr-3">

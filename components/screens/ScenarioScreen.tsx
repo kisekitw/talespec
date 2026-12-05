@@ -1,6 +1,7 @@
 "use client";
 
-import { featureFile, junitSketch, scenarioToGherkin, traceTags } from "@/lib/domain/gherkin";
+import { featureFile, junitSketch, scenarioToGherkin } from "@/lib/domain/gherkin";
+import { sentenceCaption } from "@/lib/domain/hierarchy";
 import type { Workshop } from "@/lib/domain/types";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -24,7 +25,7 @@ export function ScenarioScreen({ workshop }: { workshop: Workshop }) {
       <div>
         <h1 className="font-semibold text-4xl">給業務看的情境</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-          先看具體的一筆，例如一台什麼車、多少錢、租多久、每月多少。Gherkin 收在後面，給要寫測試的人。每一則都標著它從哪幾句來。
+          先看具體的一筆，例如一台什麼車、多少錢、租多久、每月多少。給開發的寫法收在後面。每一則都標著它從哪幾句來。
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -41,11 +42,10 @@ export function ScenarioScreen({ workshop }: { workshop: Workshop }) {
       </div>
       <section className="rounded-lg border border-slate-200 bg-white p-5">
         <p className="text-sm text-slate-500">
-          <span className="mr-2 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-xs" title="追溯標記，不能改">{traceTags(scenario.sentenceIds)}</span>
           {scenario.sentenceIds.map((id, index) => (
             <Link key={id} href={`/w/${workshop.id}/trace?node=sentence:${id}`} className="underline">
               {index ? "、" : ""}
-              {id}
+              {sentenceCaption(workshop, id)}
             </Link>
           ))}
           {scenario.origin === "sentence" ? "　這則直接從句子來，不是決策點，所以沒有另開實例對照。" : "　這則來自實例對照。"}
@@ -90,10 +90,10 @@ export function ScenarioScreen({ workshop }: { workshop: Workshop }) {
         </div>
         {showDev ? (
           <div className="mt-4 space-y-4" data-testid="gherkin">
-            <pre className="overflow-x-auto rounded-2xl bg-white p-4 text-sm leading-6 text-[#f6ecdf]">{gherkin}</pre>
+            <pre className="overflow-x-auto rounded-lg bg-slate-950 p-4 text-sm leading-6 text-slate-100">{gherkin}</pre>
             {scenario.givenEn ? (
               <div>
-                <p className="mb-2 text-sm text-slate-500">書裡同一則驗收測試的英文寫法</p>
+                <p className="mb-2 text-sm text-slate-500">同一則的英文寫法</p>
                 <pre className="overflow-x-auto rounded-2xl bg-[#f6ecdf] p-4 text-sm leading-6">{english}</pre>
               </div>
             ) : null}

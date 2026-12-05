@@ -41,7 +41,7 @@ export function buildTrace(workshop: Workshop): TraceGraph {
       add({
         id: `sentence:${sentence.id}`,
         kind: "sentence",
-        title: sentence.id,
+        title: `第 ${sentence.number} 句`,
         detail: sentence.natural,
         sentenceIds: [sentence.id],
       });

@@ -18,7 +18,6 @@ export function PhaseBar({ phase }: { phase: FacilitationPhase }) {
             }`}
           >
             <span className="font-medium">{index + 1}. {item.label}</span>
-            <span className="mt-0.5 block text-[10px] opacity-80">{item.book}</span>
           </li>
         );
       })}

@@ -11,13 +11,13 @@ type Picture = {
 export type FacilitationPhase = "scope" | "happy" | "backbone" | "alternatives" | "requirements" | "map";
 
 /** Ch4/Ch6 scope first, then Ch11's five-step recipe. */
-export const FACILITATION_PHASES: { id: FacilitationPhase; label: string; book: string }[] = [
-  { id: "scope", label: "約定範圍", book: "Ch4 範圍、Ch6 開場" },
-  { id: "happy", label: "最重要的情境", book: "Ch11 步驟 1" },
-  { id: "backbone", label: "系統要不要做", book: "Ch11 步驟 2" },
-  { id: "alternatives", label: "替代與例外", book: "Ch11 步驟 3" },
-  { id: "requirements", label: "一句一個需求", book: "Ch11 步驟 4" },
-  { id: "map", label: "排進故事地圖", book: "Ch11 步驟 5" },
+export const FACILITATION_PHASES: { id: FacilitationPhase; label: string }[] = [
+  { id: "scope", label: "約定範圍" },
+  { id: "happy", label: "主要情境" },
+  { id: "backbone", label: "確認系統範圍" },
+  { id: "alternatives", label: "例外與替代" },
+  { id: "requirements", label: "整理需求" },
+  { id: "map", label: "故事地圖" },
 ];
 
 type Step = {
@@ -27,6 +27,8 @@ type Step = {
   picture: Picture;
   suggestions: Suggestion[];
   done?: boolean;
+  /** Hand the turn to the story-map session instead of a canned paragraph. */
+  enterStoryMap?: boolean;
 };
 
 const HOLD =
@@ -39,7 +41,7 @@ const metropolisSteps: Step[] = [
   {
     phase: "scope",
     keys: ["細", "現況", "不畫", "AS-IS"],
-    say: "範圍先寫下來：細粒度、現在的做法（AS-IS）、先不畫軟體（PURE）。我用你們的詞，不用我的。是誰在賣票？",
+    say: "範圍先寫下來：細的故事、現在的做法、先不把軟體畫進來。我用你們的詞，不用我的。是誰在賣票？",
     picture: { upTo: 0, actorIds: [] },
     suggestions: [{ id: "start", label: "你賣票，然後在座位表上把位子標起來。" }],
   },
@@ -125,30 +127,25 @@ const metropolisSteps: Step[] = [
     keys: ["付", "錢"],
     say: "我從頭重述一次：觀眾說想看哪一場，收銀員拿出座位表、找出空位、建議位子，觀眾選定，收銀員標成已售、寫在票上、把票交出去，觀眾付錢。這樣對嗎？",
     picture: { upTo: 9, stripAnnotationIds: ["M2-4"] },
-    suggestions: [
-      {
-        id: "language",
-        label: "對，可是我忘了外語片。不另賣一種票，只要在建議位子時告訴觀眾放映語言。",
-      },
-    ],
+    suggestions: [{ id: "system", label: "對。哪些活動要交給新的售票系統？" }],
+  },
+  {
+    phase: "backbone",
+    keys: ["系統", "交給", "哪些"],
+    say: "每一個活動我都問一次：新系統要不要做？拿出座位表、找空位、把位子標成已售，這三件交給系統。其餘先留在人身上。這樣對嗎？",
+    picture: { upTo: 9, stripAnnotationIds: ["M2-4"] },
+    suggestions: [{ id: "support", label: "對。拿出座位表、找空位、標已售，這三件交給系統。外語片只在建議位子時補一句。" }],
   },
   {
     phase: "alternatives",
     keys: ["外語", "語言"],
     say: "這是小變化，記在第 4 句旁邊，不寫成如果。賣完了要另開一則故事。主線先到這裡。",
     picture: { upTo: 9 },
-    suggestions: [{ id: "next-recipe", label: "好。哪些活動要交給新的售票系統？" }],
-  },
-  {
-    phase: "backbone",
-    keys: ["系統", "交給", "哪些"],
-    say: "每一個活動我都問一次：新系統要不要做？Metropolis 4 的結論是第 2、3、6 句要由系統支援。其餘先留在人身上。這樣對嗎？",
-    picture: { upTo: 9 },
-    suggestions: [{ id: "support", label: "對。拿出座位表、找空位、標已售，這三件交給系統。" }],
+    suggestions: [{ id: "next-recipe", label: "好。先把交給系統的活動寫成需求。" }],
   },
   {
     phase: "requirements",
-    keys: ["對", "交給", "已售"],
+    keys: ["需求", "寫成"],
     say: "新句子各寫一則需求。第 6 句的註記「自動鎖位」是決策點，標成實例對照候選，現在不展開例子。",
     picture: { upTo: 9 },
     suggestions: [{ id: "stories", label: "對，鎖位以後再對例子。先把地圖排起來。" }],
@@ -156,9 +153,10 @@ const metropolisSteps: Step[] = [
   {
     phase: "map",
     keys: ["地圖", "例子", "對"],
-    say: "骨幹從左到右：拿出座位表、尋找空位、標成已售。第 1 片是步行骨架，每步一則最薄的故事。賣完要不要由系統開口還是開放問題。請先確認這張地圖，確認前我不往下切片。",
+    say: "",
     picture: { upTo: 9 },
-    suggestions: [{ id: "confirm", label: "地圖先這樣，開放問題留著。" }],
+    suggestions: [],
+    enterStoryMap: true,
   },
   {
     phase: "map",
@@ -173,8 +171,8 @@ const metropolisSteps: Step[] = [
 const alphornSteps: Step[] = [
   {
     phase: "scope",
-    keys: ["細", "將來", "系統", "TO-BE"],
-    say: "範圍記成：細粒度、將來的做法（TO-BE）、系統要參與（DIGITALIZED）。請用業務員自己的詞。最順利的情況，第一句是什麼？",
+    keys: ["細", "現在", "不畫", "先不"],
+    say: "範圍記成：細的故事、現在的做法、先不把軟體畫進來。請用業務員自己的詞。最順利的情況，第一句是什麼？",
     picture: { upTo: 0 },
     suggestions: [{ id: "start", label: "我先拿一份新合約，填上車子和價格。" }],
   },
@@ -197,7 +195,14 @@ const alphornSteps: Step[] = [
     keys: ["報", "簽名", "同意"],
     say: "同意的情況先分開記。第 3 句：業務員把合約報給客戶。第 4 句：客戶簽名並交回。我重述一次，這樣對嗎？",
     picture: { upTo: 4 },
-    suggestions: [{ id: "disagree", label: "對。如果他們不同意呢？" }],
+    suggestions: [{ id: "support-first", label: "對。這些活動裡，哪些要系統做？" }],
+  },
+  {
+    phase: "backbone",
+    keys: ["系統", "哪些"],
+    say: "每一個活動問一次。選車、填約、算月付、報給客戶、簽名、轉交風險評估，都進系統。粗故事裡「要求報價」和「提出合約」合成一個目標：報價。這樣對嗎？",
+    picture: { upTo: 4 },
+    suggestions: [{ id: "yes-backbone", label: "對，報價是一個目標。如果他們不同意呢？" }],
   },
   {
     phase: "alternatives",
@@ -211,18 +216,11 @@ const alphornSteps: Step[] = [
     keys: ["太高", "拉長", "租期"],
     say: "那一則的第 4 句是客戶拒絕，第 5 句是用更長的租期重算。跟順利路徑不同的地方用橘色，圖例寫在旁邊。月付太高是註記，不寫成如果。這是實例對照候選，現在不算數字。",
     picture: { upTo: 4 },
-    suggestions: [{ id: "support", label: "這些活動裡，哪些要系統做？" }],
-  },
-  {
-    phase: "backbone",
-    keys: ["系統", "哪些"],
-    say: "每一個活動問一次。選車、填約、算月付、報給客戶、簽名、轉交風險評估，都進系統。粗故事裡「要求報價」和「提出合約」合成一個風箏層目標：報價。這樣對嗎？",
-    picture: { upTo: 4 },
-    suggestions: [{ id: "yes-backbone", label: "對，報價是一個目標，不是兩個按鈕。" }],
+    suggestions: [{ id: "requirements", label: "好，先把這些寫成需求。" }],
   },
   {
     phase: "requirements",
-    keys: ["對", "報價", "目標"],
+    keys: ["需求", "寫成"],
     say: "新句子各一則需求：填約、算新約月付、報給客戶、收下、不收、重算。算月付和重算有決策點，只標成實例對照，一次只談一則。",
     picture: { upTo: 4 },
     suggestions: [{ id: "map", label: "好，把這些排到故事地圖上。" }],
@@ -230,9 +228,10 @@ const alphornSteps: Step[] = [
   {
     phase: "map",
     keys: ["地圖", "好", "排"],
-    say: "地圖從左到右：選車、報價、簽名、送出。第 1 片是步行骨架，一筆最單純的新約可以走完。請確認這張地圖。確認前我不開始切片。",
+    say: "",
     picture: { upTo: 4 },
-    suggestions: [{ id: "confirm", label: "地圖確認，可以看切片了。" }],
+    suggestions: [],
+    enterStoryMap: true,
   },
   {
     phase: "map",
@@ -253,7 +252,7 @@ const openings: Record<string, { say: string; suggestions: Suggestion[]; phase: 
   alphorn: {
     phase: "scope",
     say: "我是主持人，也負責把故事畫下來。報價這段先約定範圍：要多細？講現在還是將來？系統要不要進來？",
-    suggestions: [{ id: "scope", label: "細一點，講將來，系統要算月付。" }],
+    suggestions: [{ id: "scope", label: "細一點，講現在怎麼報價，軟體先不要畫進來。" }],
   },
 };
 
@@ -301,6 +300,7 @@ export type GuideReply = {
   suggestions: Suggestion[];
   done: boolean;
   held: boolean;
+  enterStoryMap: boolean;
 };
 
 export function guideReply(
@@ -323,6 +323,7 @@ export function guideReply(
     suggestions: waitingSuggestions,
     done: false,
     held: true,
+    enterStoryMap: false,
   });
 
   if (!step) {
@@ -334,6 +335,7 @@ export function guideReply(
       suggestions: [],
       done: true,
       held: false,
+      enterStoryMap: false,
     };
   }
 
@@ -346,10 +348,11 @@ export function guideReply(
   return {
     step: stepIndex + 1,
     phase: step.phase,
-    say: step.say,
+    say: step.enterStoryMap ? "" : step.say,
     story: pictureFrom(full, step.picture),
-    suggestions: step.suggestions,
+    suggestions: step.enterStoryMap ? [] : step.suggestions,
     done: Boolean(step.done),
     held: false,
+    enterStoryMap: Boolean(step.enterStoryMap),
   };
 }

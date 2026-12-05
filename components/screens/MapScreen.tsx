@@ -1,11 +1,16 @@
 "use client";
 
+import { parentLink, sentenceCaption } from "@/lib/domain/hierarchy";
 import { planWorkshop, type Slice } from "@/lib/domain/plan";
+import { antiPatternHints, draftStories, splitCandidates } from "@/lib/facilitation/story-map";
 import type { Workshop } from "@/lib/domain/types";
 import Link from "next/link";
 
 export function MapScreen({ workshop }: { workshop: Workshop }) {
   const plan = planWorkshop(workshop);
+  const hints = antiPatternHints(workshop);
+  const drafts = draftStories(workshop);
+  const splits = splitCandidates(workshop);
   const steps = workshop.map.backbones.flatMap((backbone) =>
     backbone.steps.map((step) => ({ backbone, step })),
   );
@@ -15,17 +20,43 @@ export function MapScreen({ workshop }: { workshop: Workshop }) {
       <div>
         <h1 className="font-semibold text-4xl">故事地圖</h1>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-          {workshop.map.persona}想要的是：{workshop.map.goal}。藍色是風箏層的骨幹，粉色是步驟，黃色是故事，綠色是切片目標。
+          {workshop.map.persona}想要的是：{workshop.map.goal}。骨幹從左到右，下面的故事由上到下。三條橫線是步行骨架、第二次釋出、第三次釋出。
         </p>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">{workshop.map.statusNote}</p>
       </div>
+      <section className="rounded-lg border border-slate-200 bg-white p-4 text-sm" data-testid="story-levels">
+        <h2 className="font-medium">從粗到細</h2>
+        <ul className="mt-2 space-y-2">
+          {workshop.stories
+            .filter((story) => !parentLink(workshop, story.id))
+            .map((coarse) => (
+              <li key={coarse.id}>
+                <p className="font-medium">{coarse.title}</p>
+                <ul className="ml-4 list-disc text-slate-600">
+                  {workshop.refinements
+                    .filter((link) => link.parentStoryId === coarse.id)
+                    .map((link) => (
+                      <li key={link.childStoryId}>{workshop.stories.find((story) => story.id === link.childStoryId)?.title}</li>
+                    ))}
+                </ul>
+              </li>
+            ))}
+        </ul>
+      </section>
       <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white p-4">
         <div className="mb-3 flex flex-wrap gap-3 text-xs text-slate-600">
-          <Legend swatch="bg-[#d9f2d0]" label="目標與切片" />
+          <Legend swatch="bg-[#d9f2d0]" label="目標與橫線" />
           <Legend swatch="bg-[#d7e7fb]" label="骨幹" />
-          <Legend swatch="bg-[#f8d5df]" label="步驟" />
+          <Legend swatch="bg-[#f8d5df]" label="活動" />
           <Legend swatch="bg-[#fde98a]" label="故事" />
         </div>
+        <p className="mb-3 text-sm text-slate-600" data-testid="map-antipattern">{hints.standing}</p>
+        {hints.warnings.map((warning) => (
+          <p key={warning} className="mb-2 text-sm text-amber-800">{warning}</p>
+        ))}
+        {workshop.map.status !== "confirmed" ? (
+          <p className="mb-3 text-sm text-amber-800" data-testid="slice-draft">這三條橫線還是草案。故事地圖確認之後才切片。</p>
+        ) : null}
         <div
           className="grid gap-2"
           style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(148px, 1fr)) 180px` }}
@@ -47,12 +78,12 @@ export function MapScreen({ workshop }: { workshop: Workshop }) {
           {steps.map(({ step }) => (
             <div key={step.id} className="rounded-2xl bg-[#f8d5df] px-3 py-3 text-sm">
               {step.title}
-              <p className="mt-1 text-xs text-[#7a4452]">{step.sourceSentenceIds.join("、")}</p>
+              <p className="mt-1 text-xs text-[#7a4452]">{step.sourceSentenceIds.map((id) => sentenceCaption(workshop, id)).join("、")}</p>
             </div>
           ))}
           <div />
           {plan.slices.map((slice) => (
-            <SliceBand key={slice.index} slice={slice} steps={steps.map((entry) => entry.step.id)} workshopId={workshop.id} />
+            <SliceBand key={slice.index} slice={slice} steps={steps.map((entry) => entry.step.id)} workshop={workshop} />
           ))}
         </div>
       </div>
@@ -60,17 +91,29 @@ export function MapScreen({ workshop }: { workshop: Workshop }) {
         <div className="rounded-3xl border border-[#e7b89a] bg-[#fff4ec] p-4 text-sm leading-6">
           <p className="font-medium">先停一下</p>
           {workshop.map.openQuestions.map((question) => (
-            <p key={question.text}>[{question.tag}] {question.text}</p>
+            <p key={question.text}>{question.text}</p>
           ))}
         </div>
       ) : null}
       <section className="rounded-lg border border-slate-200 bg-white p-4">
         <h2 className="font-semibold text-2xl">切片</h2>
-        <p className="mt-1 text-sm text-slate-600">第 1 片是步行骨架：每個步驟正好一則最薄的故事，一筆交易可以走完。</p>
+        <p className="mt-1 text-sm text-slate-600">步行骨架穿過每一個活動，每個活動正好一則最薄的故事，一筆交易可以走完。較厚的放到第二次、第三次釋出。</p>
+        <h3 className="mt-4 font-medium">最上面那則的草稿</h3>
+        <ul className="mt-2 space-y-1 text-sm">
+          {drafts.map((story) => (
+            <li key={story.activity}>{story.activity}：{story.title}。{story.placement ?? ""}</li>
+          ))}
+        </ul>
+        <h3 className="mt-4 font-medium">可以再拆開的</h3>
+        <ul className="mt-2 space-y-1 text-sm">
+          {splits.map((item) => (
+            <li key={item.title}>{item.title}。{item.rationale}</li>
+          ))}
+        </ul>
         <ul className="mt-3 space-y-2 text-sm">
           {plan.checks.map((check) => (
             <li key={check.id}>
-              {check.pass ? "過了" : "先看一下"} {check.id}　{check.message}
+              {check.pass ? "過了" : "先看一下"}　{check.message}
             </li>
           ))}
         </ul>
@@ -91,7 +134,7 @@ export function MapScreen({ workshop }: { workshop: Workshop }) {
             {plan.rows.map((row) => (
               <tr key={row.sentenceId} className="border-t border-slate-100">
                 <td className="py-2">
-                  <Link className="underline" href={`/w/${workshop.id}/trace?node=sentence:${row.sentenceId}`}>{row.sentenceId}</Link>
+                  <Link className="underline" href={`/w/${workshop.id}/trace?node=sentence:${row.sentenceId}`}>{sentenceCaption(workshop, row.sentenceId)}</Link>
                 </td>
                 <td>{row.activity}</td>
                 <td>{row.backbone}</td>
@@ -105,7 +148,7 @@ export function MapScreen({ workshop }: { workshop: Workshop }) {
           <div className="mt-4 text-sm leading-6 text-slate-600">
             <p className="font-medium text-slate-900">先留在人身上，不進這張系統骨幹</p>
             {workshop.map.keptWithPeople.map((item) => (
-              <p key={item.sentenceId}>{item.sentenceId}　{item.reason}</p>
+              <p key={item.sentenceId}>{sentenceCaption(workshop, item.sentenceId)}　{item.reason}</p>
             ))}
           </div>
         ) : null}
@@ -126,14 +169,15 @@ function Legend({ swatch, label }: { swatch: string; label: string }) {
 function SliceBand({
   slice,
   steps,
-  workshopId,
+  workshop,
 }: {
   slice: Slice;
   steps: string[];
-  workshopId: string;
+  workshop: Workshop;
 }) {
   return (
     <>
+      <div className="col-span-full mt-2 border-t border-dashed border-slate-300 pt-2 text-xs font-medium text-slate-500">{slice.name}</div>
       {steps.map((stepId) => {
         const items = slice.items.filter((item) => item.stepId === stepId);
         return (
@@ -143,22 +187,22 @@ function SliceBand({
                 key={item.id}
                 href={
                   item.emCandidate
-                    ? `/w/${workshopId}/examples?story=${item.id}`
+                    ? `/w/${workshop.id}/examples?story=${item.id}`
                     : item.kind === "story"
-                      ? `/w/${workshopId}/trace?node=story:${item.id}`
-                      : `/w/${workshopId}/trace?node=sentence:${item.sourceSentenceIds[0]}`
+                      ? `/w/${workshop.id}/trace?node=story:${item.id}`
+                      : `/w/${workshop.id}/trace?node=sentence:${item.sourceSentenceIds[0]}`
                 }
                 className="block rounded-2xl bg-[#fde98a] px-2 py-2 text-xs leading-5"
               >
                 {item.title}
-                <span className="mt-1 block text-[11px] text-[#6a5420]">{item.sourceSentenceIds.join("、")}</span>
+                <span className="mt-1 block text-[11px] text-[#6a5420]">{item.sourceSentenceIds.map((id) => sentenceCaption(workshop, id)).join("、")}</span>
               </Link>
             ))}
           </div>
         );
       })}
       <div className="rounded-2xl bg-[#d9f2d0] px-3 py-2 text-xs leading-5">
-        <p className="font-medium">{slice.index === 1 ? "第 1 片　步行骨架" : `第 ${slice.index} 片　${slice.name}`}</p>
+        <p className="font-medium">{slice.name}</p>
         <p className="mt-1">{slice.goal}</p>
       </div>
     </>

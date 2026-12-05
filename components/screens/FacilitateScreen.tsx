@@ -2,11 +2,16 @@
 
 import { PhaseBar } from "@/components/PhaseBar";
 import { Pictogram } from "@/components/Pictogram";
+import { StoryNavigator } from "@/components/StoryNavigator";
 import { SentenceTable } from "@/components/SentenceTable";
 import { useWorkshops } from "@/components/workshop-context";
 import { hardGrammarNotes, reviewGrammar, sentenceGloss } from "@/lib/domain/grammar";
+import { linksFrom } from "@/lib/domain/hierarchy";
 import type { ProposedSentence } from "@/lib/ai/facilitator";
 import { blankStory, guideOpening, guideReply, type FacilitationPhase, type Suggestion } from "@/lib/facilitation/guide";
+import { helpPhrase, plainLanguage, sharpen, type SharpenResult } from "@/lib/facilitation/helpers";
+import { answerStoryMap, openStoryMap, type StoryMapSession } from "@/lib/facilitation/story-map";
+import { VoiceControl } from "@/components/VoiceControl";
 import type { DomainStory, IconName, Workshop } from "@/lib/domain/types";
 import { useEffect, useMemo, useState } from "react";
 
@@ -64,6 +69,14 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
   const [liveAvailable, setLiveAvailable] = useState(false);
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState<FacilitationPhase>("map");
+  const [drillFor, setDrillFor] = useState<string | null>(null);
+  const [mapSession, setMapSession] = useState<StoryMapSession | null>(null);
+  const [mapProgress, setMapProgress] = useState("");
+  const [plainIds, setPlainIds] = useState<Record<string, boolean>>({});
+  const [sharpened, setSharpened] = useState<SharpenResult | null>(null);
+  const [autoSend, setAutoSend] = useState(false);
+  const [handsFree, setHandsFree] = useState(false);
+  const [listenArm, setListenArm] = useState(0);
 
   useEffect(() => {
     fetch("/api/ai-status")
@@ -83,14 +96,44 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
     setPicture(blankStory(focus));
     setStoryId(focus.id);
     setSuggestions(opening.suggestions);
+    setMapSession(null);
+    setMapProgress("");
     setBubbles([{ id: "open", role: "moderator", text: opening.say }]);
+  }
+
+  function showMapTurn(session: StoryMapSession, say: string, nextSuggestions: Suggestion[], progress: string) {
+    setGuiding(true);
+    setPhase("map");
+    setMapSession(session);
+    setMapProgress(progress);
+    setSuggestions(nextSuggestions);
+    setBubbles((current) => [...current, { id: `m-${Date.now()}`, role: "moderator", text: say }]);
+    if (handsFree) setListenArm((value) => value + 1);
+    if (session.stage === "done") {
+      updateWorkshop(workshop.id, (item) => ({
+        ...item,
+        map: {
+          ...item.map,
+          status: "confirmed",
+          statusNote: "這張地圖已在引導裡確認。三條橫線可以當切片。",
+        },
+      }));
+    }
   }
 
   function stopGuide() {
     setGuiding(false);
     setPicture(selected);
     setSuggestions([]);
+    setMapSession(null);
+    setMapProgress("");
     setBubbles(workshop.transcript.map((message) => ({ id: message.id, role: message.role, text: message.text })));
+  }
+
+  function startMap() {
+    const opened = openStoryMap(workshop);
+    setPicture(selected);
+    showMapTurn(opened.session, opened.say, opened.suggestions, opened.progress);
   }
 
   async function speak(text: string) {
@@ -101,9 +144,15 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
     if (!guiding) startGuide();
     const base = guiding ? picture : blankStory(focus);
     const currentStep = guiding ? step : 0;
-    setBubbles((current) => [...(guiding ? current : []), expertBubble]);
+    setBubbles((current) => [...(guiding || mapSession ? current : []), expertBubble]);
 
-    if (live && liveAvailable) {
+    if (mapSession) {
+      const next = answerStoryMap(workshop, mapSession, trimmed);
+      showMapTurn(next.session, next.say, next.suggestions, next.progress);
+      return;
+    }
+
+    if (live && liveAvailable && phase !== "map") {
       setBusy(true);
       try {
         const response = await fetch("/api/facilitate", {
@@ -138,6 +187,13 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
     }
 
     const reply = guideReply(workshop, currentStep, trimmed, focus);
+    if (reply.enterStoryMap) {
+      const opened = openStoryMap(workshop);
+      setStep(reply.step);
+      setPicture(reply.story);
+      showMapTurn(opened.session, opened.say, opened.suggestions, opened.progress);
+      return;
+    }
     setGuiding(true);
     setStep(reply.step);
     setPhase(reply.phase);
@@ -165,6 +221,9 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
           <button type="button" onClick={startGuide} className="rounded-full bg-[#1570EF] px-3 py-1.5 text-sm text-white">
             從頭示範引導
           </button>
+          <button type="button" onClick={startMap} className="rounded-full border border-slate-200 px-3 py-1.5 text-sm">
+            用這則故事排地圖
+          </button>
           {guiding ? (
             <button type="button" onClick={stopGuide} className="rounded-full border border-slate-200 px-3 py-1.5 text-sm">
               回到完成的示範
@@ -180,16 +239,23 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
             {liveAvailable ? "改由模型主持" : "目前是示範模式，不需要金鑰"}
           </label>
         </div>
-        <div className="flex flex-1 flex-col gap-3 overflow-y-auto pr-1" data-testid="chat-log">
+        <div className="flex flex-1 flex-col gap-3 overflow-y-auto pr-1" data-testid="chat-log" ref={(node) => node?.scrollTo({ top: node.scrollHeight })}>
           {bubbles.map((bubble) => (
             <p
               key={bubble.id}
-              className={`max-w-[95%] rounded-2xl px-3 py-2 text-sm leading-6 ${
+              className={`max-w-[95%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm leading-6 ${
                 bubble.role === "moderator" ? "bg-slate-50 text-slate-800" : "ml-auto bg-blue-50 text-slate-800"
               }`}
             >
               <span className="mb-1 block text-xs text-slate-500">{bubble.role === "moderator" ? "主持人" : "領域專家"}</span>
-              {bubble.text}
+              {plainIds[bubble.id] ? plainLanguage(bubble.text) : bubble.text}
+              <button
+                type="button"
+                className="mt-1 block text-xs text-[#175CD3]"
+                onClick={() => setPlainIds((current) => ({ ...current, [bubble.id]: !current[bubble.id] }))}
+              >
+                {plainIds[bubble.id] ? "看原話" : "說白話"}
+              </button>
             </p>
           ))}
         </div>
@@ -208,6 +274,65 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
             ))}
           </div>
         ) : null}
+        {mapProgress ? (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <p data-testid="map-progress" className="text-xs font-medium text-[#175CD3]">{mapProgress}</p>
+            {mapSession && mapSession.stage !== "done" ? (
+              <>
+                <button type="button" className="rounded-full border border-slate-200 px-2 py-0.5 text-xs" onClick={() => void speak("一題一題問")}>一題一題問</button>
+                <button type="button" className="rounded-full border border-slate-200 px-2 py-0.5 text-xs" onClick={() => void speak("貼上已知")}>貼上已知</button>
+                <button type="button" className="rounded-full border border-slate-200 px-2 py-0.5 text-xs" onClick={() => void speak("先猜")}>先猜</button>
+              </>
+            ) : null}
+          </div>
+        ) : null}
+        {sharpened ? (
+          <div data-testid="sharpen-preview" className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm leading-6">
+            <p>{sharpened.missed}</p>
+            <p>{sharpened.material}</p>
+            <p>{sharpened.method}</p>
+            <p>{sharpened.check}</p>
+            <p className="mt-2 whitespace-pre-wrap text-slate-500">{draft}</p>
+            <p className="whitespace-pre-wrap">{sharpened.rewrite}</p>
+            <div className="mt-2 flex gap-2">
+              <button type="button" className="rounded-md bg-[#1570EF] px-2 py-1 text-xs text-white" onClick={() => { setDraft(sharpened.rewrite); setSharpened(null); }}>採用這版</button>
+              <button type="button" className="rounded-md border border-slate-200 px-2 py-1 text-xs" onClick={() => setSharpened(null)}>先不要</button>
+            </div>
+          </div>
+        ) : null}
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" className="rounded-md border border-slate-200 px-2 py-1 text-xs" onClick={() => setSharpened(sharpen(draft))}>說深一點</button>
+          <button
+            type="button"
+            className="rounded-md border border-slate-200 px-2 py-1 text-xs"
+            onClick={() => {
+              const last = [...bubbles].reverse().find((bubble) => bubble.role === "moderator");
+              setDraft(helpPhrase(phase, last?.text ?? "").phrase);
+            }}
+          >
+            怎麼說比較好
+          </button>
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-600">
+          <VoiceControl
+            fallback={suggestions[0]?.label ?? "觀眾告訴收銀員想看的場次。"}
+            autoSend={autoSend}
+            handsFree={handsFree}
+            arm={listenArm}
+            onTranscript={(text, send) => {
+              setDraft(text);
+              if (send) void speak(text);
+            }}
+          />
+          <label className="flex items-center gap-1">
+            <input type="checkbox" checked={autoSend} onChange={(event) => setAutoSend(event.target.checked)} />
+            說完就送出
+          </label>
+          <label className="flex items-center gap-1">
+            <input type="checkbox" checked={handsFree} onChange={(event) => setHandsFree(event.target.checked)} />
+            放手也繼續聽
+          </label>
+        </div>
         <form
           className="mt-3 flex gap-2"
           onSubmit={(event) => {
@@ -240,17 +365,53 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
               className={`rounded-md px-3 py-1 text-sm ${story.id === (guiding ? focus.id : storyId) ? "bg-[#1570EF] text-white" : "bg-slate-100 text-slate-800"}`}
               disabled={guiding && story.id !== focus.id}
             >
-              {story.code}
+              {story.title}
             </button>
           ))}
         </div>
-        <Pictogram story={shown} activeNumber={shown.sentences.at(-1)?.number ?? null} />
+        <StoryNavigator
+          workshop={workshop}
+          storyId={guiding ? focus.id : storyId}
+          onOpen={(next) => {
+            setStoryId(next);
+            setDrillFor(null);
+            if (!guiding) setPicture(workshop.stories.find((item) => item.id === next) ?? selected);
+          }}
+        />
+        {drillFor ? (
+          <div className="flex flex-wrap gap-2">
+            {linksFrom(workshop, shown.id, drillFor).map((link) => {
+              const child = workshop.stories.find((item) => item.id === link.childStoryId);
+              return (
+                <button
+                  key={link.childStoryId}
+                  type="button"
+                  className="rounded-md border border-slate-200 bg-white px-3 py-1 text-sm"
+                  onClick={() => {
+                    if (!child) return;
+                    setStoryId(child.id);
+                    setPicture(child);
+                    setDrillFor(null);
+                  }}
+                >
+                  打開：{child?.title}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+        <Pictogram
+          story={shown}
+          activeNumber={shown.sentences.at(-1)?.number ?? null}
+          drillSentenceIds={shown.sentences.filter((sentence) => linksFrom(workshop, shown.id, sentence.id).length > 0).map((sentence) => sentence.id)}
+          onDrill={setDrillFor}
+        />
         <div className="rounded-3xl border border-slate-200 bg-white p-4" data-testid="grammar-notes">
           <h2 className="font-semibold text-xl">文法小提醒</h2>
           <ul className="mt-2 space-y-1 text-sm leading-6">
             {notes.map((note, index) => (
               <li key={`${note.rule}-${index}`} className={note.severity === "attention" ? "text-[#175CD3]" : "text-slate-700"}>
-                {note.rule}　{note.message}
+                {note.message}
               </li>
             ))}
           </ul>

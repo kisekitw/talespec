@@ -49,7 +49,7 @@ export function TraceScreen({ workshop }: { workshop: Workshop }) {
       <div>
         <h1 className="font-semibold text-4xl">追溯</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-          點任何一張卡片，句子、故事、規則、例子、情境會一起亮起來。兩端都能點回去。編號像 A6-2，是 Alphorn 6 的第 2 句。
+          點任何一張卡片，相關的句子、故事、規則、例子和情境會一起亮起來。兩邊都能點回去。
         </p>
       </div>
       <div className="grid gap-3 lg:grid-cols-5">

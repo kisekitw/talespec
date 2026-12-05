@@ -1,6 +1,6 @@
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
-import { gateway, type LanguageModel } from "ai";
+import { gateway, type LanguageModel, type TranscriptionModel } from "ai";
 
 export type AiMode = {
   mode: "demo" | "live";
@@ -38,4 +38,13 @@ export function resolveModel(): LanguageModel | null {
   if (provider === "openai") return createOpenAI({ apiKey: process.env.AI_API_KEY })(modelId);
   if (provider === "anthropic") return createAnthropic({ apiKey: process.env.AI_API_KEY })(modelId);
   return null;
+}
+
+/** Transcription needs its own model id. Incomplete config stays on the browser or the demo transcript. */
+export function resolveTranscription(): TranscriptionModel | null {
+  if (describeAi().mode !== "live" || process.env.AI_PROVIDER !== "openai" || !process.env.AI_TRANSCRIBE_MODEL) {
+    return null;
+  }
+  const modelId = process.env.AI_TRANSCRIBE_MODEL as Parameters<ReturnType<typeof createOpenAI>["transcription"]>[0];
+  return createOpenAI({ apiKey: process.env.AI_API_KEY }).transcription(modelId);
 }

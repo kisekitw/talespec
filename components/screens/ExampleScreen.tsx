@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useWorkshops } from "@/components/workshop-context";
 import { applyBoardToWorkshop, proposeNote, syncScenarios, undoBoard, type BoardAction } from "@/lib/domain/example-board";
-import { traceTags } from "@/lib/domain/gherkin";
+import { sentenceCaption } from "@/lib/domain/hierarchy";
 import { emCandidateStories } from "@/lib/domain/plan";
 import type { ExampleMap, Workshop } from "@/lib/domain/types";
 import { useSearchParams } from "next/navigation";
@@ -87,7 +87,7 @@ export function ExampleScreen({ workshop }: { workshop: Workshop }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold">實例對照</h1>
-          <p className="mt-1 max-w-2xl text-sm text-slate-600">一次一則故事，大約 25 分鐘。便利貼可以改、刪、拖。句子編號是自動加上的，不能改。</p>
+          <p className="mt-1 max-w-2xl text-sm text-slate-600">一次一則故事，大約 25 分鐘。便利貼可以改、刪、拖。句子是自動對上的，不能在這裡改。</p>
         </div>
         <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
           <p data-testid="em-clock" className="text-2xl font-semibold tabular-nums">{clock}</p>
@@ -115,7 +115,7 @@ export function ExampleScreen({ workshop }: { workshop: Workshop }) {
           <textarea className="mt-2 w-full bg-transparent text-sm" aria-label="故事說明" value={map.storyDetail} onFocus={snapshot} onChange={(event) => apply({ type: "edit-story", story: map.story, storyDetail: event.target.value })} />
           <div className="mt-2 flex flex-wrap gap-1">
             {map.sentenceIds.map((id) => (
-              <Badge key={id} tone="neutral" title="追溯標記，不能改">@{id}</Badge>
+              <Badge key={id} tone="neutral">{sentenceCaption(workshop, id)}</Badge>
             ))}
           </div>
         </article>
@@ -152,7 +152,7 @@ export function ExampleScreen({ workshop }: { workshop: Workshop }) {
                     </div>
                     <textarea className="mt-1 w-full bg-transparent" aria-label="例子內容" value={example.prose} onFocus={snapshot} onChange={(event) => apply({ type: "edit-example", id: example.id, patch: { prose: event.target.value } })} />
                     <div className="mt-2 flex flex-wrap items-center gap-2">
-                      {map.sentenceIds.map((id) => <Badge key={id}>@{id}</Badge>)}
+                      {map.sentenceIds.map((id) => <Badge key={id}>{sentenceCaption(workshop, id)}</Badge>)}
                       <button type="button" className="text-xs text-[#175CD3]" onClick={() => commit({ type: "agree-example", id: example.id, agreed: !example.agreed })}>
                         {example.agreed ? "已同意" : "標成已同意"}
                       </button>
@@ -195,7 +195,7 @@ export function ExampleScreen({ workshop }: { workshop: Workshop }) {
             <article key={question.id} className={`rounded-md border p-3 text-sm ${question.proposed ? "border-dashed border-red-400 bg-red-50" : "border-red-200 bg-red-100"}`}>
               <textarea className="w-full bg-transparent" aria-label="問題" value={question.text} onFocus={snapshot} onChange={(event) => apply({ type: "edit-question", id: question.id, text: event.target.value })} />
               <div className="mt-2 flex flex-wrap gap-2">
-                <Badge tone="danger">{question.tag}</Badge>
+                {question.tag === "OPEN" ? <Badge tone="danger">還沒有答案</Badge> : null}
                 {question.proposed ? <Badge tone="brand">主持人提議</Badge> : null}
                 <Button type="button" size="sm" variant="outline" onClick={() => commit({ type: "question-to-rule", id: question.id, ruleId: `rule-${question.id}` })}>改成規則</Button>
                 <Button type="button" size="sm" variant="outline" onClick={() => commit({ type: "delete-question", id: question.id })}>刪除</Button>
@@ -211,7 +211,7 @@ export function ExampleScreen({ workshop }: { workshop: Workshop }) {
         <ul className="mt-2 columns-2">
           {others.map((story) => <li key={story.id}>{story.title}</li>)}
         </ul>
-        <p className="mt-2 text-xs">追溯標記 {traceTags(map.sentenceIds)} 會寫進 Gherkin，不能在這裡刪掉。</p>
+        <p className="mt-2 text-xs">這些句子會自動寫進給開發的檔案，不能在這裡刪掉。</p>
       </section>
     </div>
   );

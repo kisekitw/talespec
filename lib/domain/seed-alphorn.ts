@@ -296,7 +296,7 @@ const alphorn7: DomainStory = {
   scope: fine,
   setting: "同一位業務員、同一種報價。客戶不接受，通常是因為月付太高。從順利路徑複製而來，第 4 句起不同。",
   referenceStoryId: "A6",
-  colorLegend: "橘色＝與 Alphorn 6 不同的部分",
+  colorLegend: "橘色是跟順利簽約不一樣的部分",
   actors: [
     { id: "a7-sales", name: "業務員", nameEn: "salesperson", kind: "person", icon: "person" },
     { id: "a7-customer", name: "客戶", nameEn: "customer", kind: "person", icon: "person" },
@@ -406,13 +406,33 @@ export const alphorn: Workshop = {
   goal: "租到一輛車，並知道每個月要付多少",
   focusStoryId: "A6",
   stories: [alphorn1, alphorn6, alphorn7],
+  refinements: [
+    {
+      parentStoryId: "A1",
+      parentSentenceIds: ["A1-1", "A1-2", "A1-3", "A1-4"],
+      childStoryId: "A6",
+      actorSplits: [
+        { parentActorId: "a1-customer", childActorIds: ["a6-customer"] },
+        { parentActorId: "a1-sales", childActorIds: ["a6-sales"] },
+      ],
+    },
+    {
+      parentStoryId: "A1",
+      parentSentenceIds: ["A1-1", "A1-2", "A1-3", "A1-4"],
+      childStoryId: "A7",
+      actorSplits: [
+        { parentActorId: "a1-customer", childActorIds: ["a7-customer"] },
+        { parentActorId: "a1-sales", childActorIds: ["a7-sales"] },
+      ],
+    },
+  ],
   map: {
     persona: "客戶",
     goal: "拿到一份簽得下去的租車合約",
     sourceStoryIds: ["A1", "A6", "A7"],
     status: "confirmed",
     statusNote:
-      "骨幹來自 Alphorn 1 的報價段落。第 2 句「要求報價」和第 3 句「提出合約」合成一個風箏層目標：報價。細步來自 Alphorn 6 和 7。",
+      "上一層是整段租車。報價那幾句下面有順利簽約和客戶不收兩種走法。要求報價和提出合約合成一個目標：報價。",
     backbones: [
       {
         id: "B-choose",
@@ -440,7 +460,7 @@ export const alphorn: Workshop = {
       {
         id: "B-offer",
         title: "報價",
-        note: "A1-2 與 A1-3 合在一起，才是客戶想完成的「拿到報價」。",
+        note: "向業務員要報價，和業務員把合約提出來，合在一起才是客戶想完成的「拿到報價」。",
         steps: [
           {
             id: "ST-fill",
@@ -537,7 +557,7 @@ export const alphorn: Workshop = {
       { sentenceId: "A1-7", reason: "表決屬於風險評估。" },
       { sentenceId: "A1-8", reason: "把表決結果交回業務，是兩個子領域的交界，這張地圖停在轉交。" },
       { sentenceId: "A1-9", reason: "交車是報價之後的事。" },
-      { sentenceId: "A1-10", reason: "按期付款是另一段故事（Alphorn 8）。" },
+      { sentenceId: "A1-10", reason: "按期付款是租約開始之後的事。" },
       { sentenceId: "A1-11", reason: "還車是租期結束之後。" },
     ],
     openQuestions: [],
