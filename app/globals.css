@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-noto), "Noto Sans TC", sans-serif;
+  --font-serif: var(--font-fraunces), "Fraunces", serif;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(circle at 8% 0%, rgba(255, 244, 214, 0.85), transparent 28%),
+    #f3ecdf;
+  color: #241c16;
+  font-family: var(--font-sans);
+}
+
+button,
+input,
+summary {
+  font: inherit;
+}
+
+.font-serif {
+  font-family: var(--font-serif);
+}

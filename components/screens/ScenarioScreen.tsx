@@ -1,0 +1,122 @@
+"use client";
+
+import { featureFile, junitSketch, scenarioToGherkin } from "@/lib/domain/gherkin";
+import type { Workshop } from "@/lib/domain/types";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useState } from "react";
+
+export function ScenarioScreen({ workshop }: { workshop: Workshop }) {
+  const params = useSearchParams();
+  const requested = params.get("scenario");
+  const initial = workshop.scenarios.find((scenario) => scenario.id === requested) ?? workshop.scenarios[0];
+  const [scenarioId, setScenarioId] = useState(initial?.id ?? "");
+  const [showDev, setShowDev] = useState(false);
+  const scenario = workshop.scenarios.find((item) => item.id === scenarioId) ?? initial;
+  if (!scenario) return <p>還沒有從句子寫出的情境。</p>;
+  const gherkin = scenarioToGherkin(workshop.title, scenario, "zh");
+  const english = scenarioToGherkin(workshop.titleEn, scenario, "en");
+  const junit = junitSketch(scenario);
+  const file = featureFile(workshop.title, workshop.scenarios);
+
+  return (
+    <div data-testid="scenario-screen" className="space-y-4">
+      <div>
+        <h1 className="font-serif text-4xl">給業務看的情境</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-[#5c5148]">
+          先看具體的一筆，例如一台什麼車、多少錢、租多久、每月多少。Gherkin 收在後面，給要寫測試的人。每一則都標著它從哪幾句來。
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {workshop.scenarios.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setScenarioId(item.id)}
+            className={`rounded-full px-3 py-1 text-sm ${item.id === scenario.id ? "bg-[#2a2118] text-white" : "bg-[#f3e6d2]"}`}
+          >
+            {item.title}
+          </button>
+        ))}
+      </div>
+      <section className="rounded-[28px] border border-[#e4d3b8] bg-[#fffaf3] p-5">
+        <p className="text-sm text-[#9c4a24]">
+          {scenario.sentenceIds.map((id, index) => (
+            <Link key={id} href={`/w/${workshop.id}/trace?node=sentence:${id}`} className="underline">
+              {index ? "、" : ""}
+              {id}
+            </Link>
+          ))}
+          {scenario.origin === "sentence" ? "　這則直接從句子來，不是決策點，所以沒有另開實例對照。" : "　這則來自實例對照。"}
+        </p>
+        <h2 data-testid="scenario-prose" className="mt-3 font-serif text-4xl leading-tight">{scenario.prose}</h2>
+        {scenario.headers && scenario.rows ? (
+          <div className="mt-5 overflow-x-auto">
+            <table className="w-full min-w-[520px] text-left text-sm">
+              <thead>
+                <tr>
+                  {scenario.headers.map((header) => (
+                    <th key={header} className="border-b border-[#e4d3b8] py-2 pr-3 font-medium">{header}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {scenario.rows.map((row) => (
+                  <tr key={row.join("|")}>
+                    {row.map((cell) => (
+                      <td key={cell} className="py-3 pr-3 text-lg">{cell}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+      </section>
+      <section className="rounded-[28px] border border-[#e4d3b8] bg-[#fffaf3] p-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="font-serif text-2xl">給開發的人</h2>
+          <button type="button" className="rounded-full bg-[#2a2118] px-3 py-1 text-sm text-white" onClick={() => setShowDev((value) => !value)}>
+            {showDev ? "收起 Gherkin" : "打開 Gherkin"}
+          </button>
+          <button
+            type="button"
+            className="rounded-full border border-[#e4d3b8] px-3 py-1 text-sm"
+            onClick={() => downloadText(`${workshop.id}.feature`, file)}
+          >
+            下載 .feature
+          </button>
+        </div>
+        {showDev ? (
+          <div className="mt-4 space-y-4" data-testid="gherkin">
+            <pre className="overflow-x-auto rounded-2xl bg-[#2a2118] p-4 text-sm leading-6 text-[#f6ecdf]">{gherkin}</pre>
+            {scenario.givenEn ? (
+              <div>
+                <p className="mb-2 text-sm text-[#6d6256]">書裡同一則驗收測試的英文寫法</p>
+                <pre className="overflow-x-auto rounded-2xl bg-[#f6ecdf] p-4 text-sm leading-6">{english}</pre>
+              </div>
+            ) : null}
+            {junit ? (
+              <div>
+                <p className="mb-2 text-sm text-[#6d6256]">同一筆數字，寫成可以執行的測試骨架</p>
+                <pre className="overflow-x-auto rounded-2xl bg-[#f6ecdf] p-4 text-sm leading-6">{junit}</pre>
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <p className="mt-3 text-sm text-[#6d6256]">業務討論時先不要把 Given／When／Then 攤開。</p>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function downloadText(filename: string, text: string) {
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
