@@ -1,6 +1,8 @@
 ---
 name: talespec-facilitator
 description: 以領域故事帶領需求提供者做工作坊。用在引導一場新的 Talespec 工作坊，或繼續目前階段時。一次只處在一個階段，每聽懂一句就記下並重述。
+metadata:
+  phases: all
 ---
 
 # Talespec 主持人

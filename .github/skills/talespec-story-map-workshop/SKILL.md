@@ -1,6 +1,8 @@
 ---
 name: talespec-story-map-workshop
 description: 在領域故事完成後，帶需求提供者排故事地圖：範圍、使用者、骨幹、任務、釋出切片。一次問一題，已知的不再問，產出可追溯的故事地圖。
+metadata:
+  phases: map
 ---
 
 # 故事地圖工作坊

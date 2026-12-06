@@ -132,9 +132,16 @@ lib/diagram/          pictogram layout
 lib/ai/               provider and facilitator
 lib/voice/            recording copy and demo transcript
 docs/screenshots/     product captures
+.github/skills/       how the live facilitator runs the workshop
 ```
 
 The sentence table is the source. The picture, map, examples, and scenarios are derived from it.
+
+### Facilitator skills
+
+In live mode the facilitator's method comes from `.github/skills/<name>/SKILL.md`, not from code. Each file has YAML frontmatter (`name` equal to the folder, `description`, and `metadata.phases`: `all` or a comma list of `scope`, `happy`, `backbone`, `alternatives`, `requirements`, `map`) and a markdown body. For each turn the server sends the bodies of the skills that cover the current phase, then a short tool contract kept in `lib/facilitation/skills.ts`. Edit the text and the facilitator follows it; development picks it up on the next turn, production on the next deploy. `npm test` fails if a skill is malformed or a phase has no skill. Every folder here is read as a facilitator skill, so each one must declare `metadata.phases`.
+
+Current limit: the story-map phase still runs the scripted session in `lib/facilitation/story-map.ts`, even in live mode, so `talespec-story-map-workshop` is loaded by the server but not yet reached from the screen. Editing it changes nothing visible until a later milestone connects that phase to the live facilitator.
 
 ## Roadmap
 
