@@ -1,4 +1,4 @@
-import { WorkshopProvider } from "@/components/workshop-context";
+import { Providers } from "./providers";
 import type { Metadata } from "next";
 import { Inter, Noto_Sans_TC } from "next/font/google";
 import "./globals.css";
@@ -23,7 +23,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="zh-TW">
       <body className={`${inter.variable} ${noto.variable} antialiased`}>
-        <WorkshopProvider>{children}</WorkshopProvider>
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

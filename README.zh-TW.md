@@ -96,7 +96,7 @@ npm run dev
 
 ## 環境變數
 
-把 `.env.example` 複製成 `.env.local`。下面的名稱是 `lib/ai/provider.ts` 實際會讀的。
+把 `.env.example` 複製成 `.env.local`。下面的名稱是 `shared/infrastructure/ai-provider.ts` 實際會讀的。
 
 | 變數 | 是否必填 | 用途 |
 | --- | --- | --- |
@@ -120,18 +120,22 @@ flowchart LR
 ```
 
 ```text
-app/                  Next.js 路由
+app/                  Next.js 路由，以及把各層組裝起來的 providers.tsx
   api/facilitate      即時主持人
   api/assist          寫作幫手
   api/transcribe      語音轉文字
   api/ai-status       示範或即時
   w/[workshopId]/[view]
-components/           畫面、圖、語音、外框
-lib/domain/           故事、文法、計畫、Gherkin、追溯
-lib/facilitation/     示範主持、故事地圖、幫手
-lib/diagram/          圖的排版
-lib/ai/               模型與主持人
-lib/voice/            錄音文案與示範辨識
+features/             一個功能一個資料夾：domain、application、infrastructure、ui
+  workshop/           工作坊本體、示範工作坊、儲存、外框
+  domain-story/       故事、文法、層級、圖、重述
+  story-map/          故事地圖與排地圖的引導
+  example-mapping/    實例對照板
+  scenarios/          情境與 Gherkin
+  traceability/       追溯
+  facilitation/       階段、技能、提議、示範主持、即時主持人、語音
+shared/               共用型別、畫面元件、AI 設定
+e2e/                  Playwright 端對端測試
 docs/screenshots/     產品畫面
 .github/skills/       即時主持人怎麼帶工作坊
 ```
@@ -140,9 +144,9 @@ docs/screenshots/     產品畫面
 
 ### 主持人的技能
 
-即時模式下，主持人怎麼帶工作坊寫在 `.github/skills/<名稱>/SKILL.md`，不寫在程式裡。每個檔案開頭是 YAML（`name` 要和資料夾同名、`description`，以及 `metadata.phases`：`all` 或逗號分隔的 `scope`、`happy`、`backbone`、`alternatives`、`requirements`、`map`），後面是 markdown 內文。每一輪，伺服器把涵蓋目前階段的技能內文送給模型，最後加上一小段工具約定，寫在 `lib/facilitation/skills.ts`。改了文字，主持人就照著帶；開發時下一輪生效，正式環境在下一次部署生效。技能格式錯誤、或有階段沒有技能涵蓋時，`npm test` 會失敗。這個資料夾裡的每個資料夾都會被當成主持人技能讀取，所以每個都要寫 `metadata.phases`。
+即時模式下，主持人怎麼帶工作坊寫在 `.github/skills/<名稱>/SKILL.md`，不寫在程式裡。每個檔案開頭是 YAML（`name` 要和資料夾同名、`description`，以及 `metadata.phases`：`all` 或逗號分隔的 `scope`、`happy`、`backbone`、`alternatives`、`requirements`、`map`），後面是 markdown 內文。每一輪，伺服器把涵蓋目前階段的技能內文送給模型，最後加上一小段工具約定，寫在 `features/facilitation/domain/skill.ts`。改了文字，主持人就照著帶；開發時下一輪生效，正式環境在下一次部署生效。技能格式錯誤、或有階段沒有技能涵蓋時，`npm test` 會失敗。這個資料夾裡的每個資料夾都會被當成主持人技能讀取，所以每個都要寫 `metadata.phases`。
 
-目前的限制：即使在即時模式，故事地圖階段仍走 `lib/facilitation/story-map.ts` 的固定流程，所以伺服器雖然會載入 `talespec-story-map-workshop`，畫面目前走不到它。改這份技能暫時看不出差別，要等之後的里程碑把這個階段接到即時主持人。
+目前的限制：即使在即時模式，故事地圖階段仍走 `features/story-map/application/map-facilitation.ts` 的固定流程，所以伺服器雖然會載入 `talespec-story-map-workshop`，畫面目前走不到它。改這份技能暫時看不出差別，要等之後的里程碑把這個階段接到即時主持人。
 
 ## 之後要做的
 

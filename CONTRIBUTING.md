@@ -27,9 +27,9 @@ The first e2e run needs a browser: `npx playwright install chromium`. Architectu
 ## What to change
 
 - Keep the sentence table as the source of the diagram, story map, examples, and scenarios.
-- Do not add environment variables that the app does not read. The live list is in `lib/ai/provider.ts`.
+- Do not add environment variables that the app does not read. The live list is in `shared/infrastructure/ai-provider.ts`.
 - Do not put book chapters, grammar codes, or skill names in the product UI. Those belong in code comments, tests, and docs.
-- Diagram layout is still being improved. A change there needs the layout tests in `lib/diagram/layout.test.ts` to pass.
+- Diagram layout is still being improved. A change there needs the layout tests in `features/domain-story/ui/diagram-layout.test.ts` to pass.
 
 ## Pull requests
 

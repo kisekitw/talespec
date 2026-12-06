@@ -1,0 +1,31 @@
+import type { FacilitatorGateway } from "@/features/facilitation/application/facilitator-gateway";
+import type { FacilitatorTurn } from "@/features/facilitation/application/facilitator-turn";
+
+/** Talks to this app's own /api routes. */
+export function createHttpFacilitatorGateway(fetcher: typeof fetch = (...args) => fetch(...args)): FacilitatorGateway {
+  return {
+    async liveAvailable() {
+      try {
+        const response = await fetcher("/api/ai-status");
+        const status = (await response.json()) as { mode?: string };
+        return status.mode === "live";
+      } catch {
+        return false;
+      }
+    },
+    async facilitate(input) {
+      try {
+        const response = await fetcher("/api/facilitate", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(input),
+        });
+        if (!response.ok) return null;
+        const payload = (await response.json()) as Partial<FacilitatorTurn>;
+        return { say: payload.say ?? "", proposals: payload.proposals ?? [] };
+      } catch {
+        return null;
+      }
+    },
+  };
+}

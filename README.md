@@ -96,7 +96,7 @@ Demo mode is the default. It does not call a model and does not need an API key.
 
 ## Environment variables
 
-Copy `.env.example` to `.env.local`. Names below are the ones `lib/ai/provider.ts` reads.
+Copy `.env.example` to `.env.local`. Names below are the ones `shared/infrastructure/ai-provider.ts` reads.
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
@@ -120,18 +120,22 @@ flowchart LR
 ```
 
 ```text
-app/                  Next.js routes
-  api/facilitate      live host
+app/                  Next.js routes, and providers.tsx wiring adapters into the screens
+  api/facilitate      live facilitator
   api/assist          writing helpers
   api/transcribe      speech to text
   api/ai-status       demo or live
   w/[workshopId]/[view]
-components/           screens, pictogram, voice, chrome
-lib/domain/           stories, grammar, plan, gherkin, trace
-lib/facilitation/     scripted host, story map, helpers
-lib/diagram/          pictogram layout
-lib/ai/               provider and facilitator
-lib/voice/            recording copy and demo transcript
+features/             one folder per feature: domain, application, infrastructure, ui
+  workshop/           the workshop aggregate, sample workshops, storage, shell
+  domain-story/       stories, grammar, refinement, pictogram, replay
+  story-map/          story map and its facilitation session
+  example-mapping/    example mapping board
+  scenarios/          scenarios and Gherkin
+  traceability/       trace graph and screen
+  facilitation/       phases, skills, proposals, demo host, live facilitator, voice
+shared/               kernel types, UI primitives, AI provider config
+e2e/                  Playwright end-to-end tests
 docs/screenshots/     product captures
 .github/skills/       how the live facilitator runs the workshop
 ```
@@ -140,9 +144,9 @@ The sentence table is the source. The picture, map, examples, and scenarios are 
 
 ### Facilitator skills
 
-In live mode the facilitator's method comes from `.github/skills/<name>/SKILL.md`, not from code. Each file has YAML frontmatter (`name` equal to the folder, `description`, and `metadata.phases`: `all` or a comma list of `scope`, `happy`, `backbone`, `alternatives`, `requirements`, `map`) and a markdown body. For each turn the server sends the bodies of the skills that cover the current phase, then a short tool contract kept in `lib/facilitation/skills.ts`. Edit the text and the facilitator follows it; development picks it up on the next turn, production on the next deploy. `npm test` fails if a skill is malformed or a phase has no skill. Every folder here is read as a facilitator skill, so each one must declare `metadata.phases`.
+In live mode the facilitator's method comes from `.github/skills/<name>/SKILL.md`, not from code. Each file has YAML frontmatter (`name` equal to the folder, `description`, and `metadata.phases`: `all` or a comma list of `scope`, `happy`, `backbone`, `alternatives`, `requirements`, `map`) and a markdown body. For each turn the server sends the bodies of the skills that cover the current phase, then a short tool contract kept in `features/facilitation/domain/skill.ts`. Edit the text and the facilitator follows it; development picks it up on the next turn, production on the next deploy. `npm test` fails if a skill is malformed or a phase has no skill. Every folder here is read as a facilitator skill, so each one must declare `metadata.phases`.
 
-Current limit: the story-map phase still runs the scripted session in `lib/facilitation/story-map.ts`, even in live mode, so `talespec-story-map-workshop` is loaded by the server but not yet reached from the screen. Editing it changes nothing visible until a later milestone connects that phase to the live facilitator.
+Current limit: the story-map phase still runs the scripted session in `features/story-map/application/map-facilitation.ts`, even in live mode, so `talespec-story-map-workshop` is loaded by the server but not yet reached from the screen. Editing it changes nothing visible until a later milestone connects that phase to the live facilitator.
 
 ## Roadmap
 

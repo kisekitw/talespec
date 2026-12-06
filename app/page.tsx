@@ -1,5 +1,5 @@
-import { Chrome } from "@/components/Chrome";
-import { HomeScreen } from "@/components/HomeScreen";
+import { Chrome } from "@/features/workshop/ui/Chrome";
+import { HomeScreen } from "@/features/workshop/ui/HomeScreen";
 
 export default function HomePage() {
   return (

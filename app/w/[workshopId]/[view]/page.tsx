@@ -1,4 +1,4 @@
-import { WorkshopScreen } from "@/components/WorkshopScreen";
+import { WorkshopScreen } from "@/features/workshop/ui/WorkshopScreen";
 import { Suspense } from "react";
 
 export default async function WorkshopPage({

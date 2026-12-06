@@ -1,7 +1,9 @@
-import { facilitateWithModel } from "@/lib/ai/facilitator";
-import { describeAi } from "@/lib/ai/provider";
-import type { FacilitationPhase } from "@/lib/facilitation/guide";
-import { isFacilitationPhase, NoSkillForPhaseError, SkillFormatError } from "@/lib/facilitation/skills";
+import { runFacilitatorTurn } from "@/features/facilitation/application/facilitator-turn";
+import { isFacilitationPhase, type FacilitationPhase } from "@/features/facilitation/domain/phase";
+import { NoSkillForPhaseError, SkillFormatError } from "@/features/facilitation/domain/skill";
+import { createModelFacilitator } from "@/features/facilitation/infrastructure/model-facilitator";
+import { repoSkillSource } from "@/features/facilitation/infrastructure/skill-catalog";
+import { describeAi, resolveModel } from "@/shared/infrastructure/ai-provider";
 import { z } from "zod";
 
 const bodySchema = z.object({
@@ -12,6 +14,7 @@ const bodySchema = z.object({
   messages: z.array(z.object({ role: z.enum(["user", "assistant"]), text: z.string() })).max(40),
 });
 
+/** Composition root for a live facilitator turn: repo skills plus the configured model. */
 export async function POST(request: Request) {
   const status = describeAi();
   if (status.mode !== "live") {
@@ -21,8 +24,12 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return Response.json({ error: "聽不懂這次的請求。" }, { status: 400 });
   }
+  const model = resolveModel();
+  if (!model) {
+    return Response.json({ mode: "demo", note: "模型這次沒有回應，請改用示範主持人。" }, { status: 502 });
+  }
   try {
-    const result = await facilitateWithModel(parsed.data);
+    const result = await runFacilitatorTurn({ skills: repoSkillSource, model: createModelFacilitator(model) }, parsed.data);
     return Response.json({ mode: "live", ...result });
   } catch (error) {
     if (error instanceof SkillFormatError || error instanceof NoSkillForPhaseError) {

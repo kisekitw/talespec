@@ -13,7 +13,7 @@ The sentence table is the source of truth. Everything else is derived from it an
 ## Product rules the code must keep
 
 - The facilitator never writes facts the expert did not say. Anything inferred is a **proposal** and needs the expert's acceptance before it is drawn or stored.
-- Every sentence a model proposes passes the grammar check (`lib/domain/grammar.ts`) before it reaches the picture.
+- Every sentence a model proposes passes the grammar check (`features/domain-story/domain/grammar.ts`) before it reaches the picture.
 - Demo mode (`AI_PROVIDER=demo`, the default) works with no API key. Never make a feature depend on a live model without a demo path.
 - The UI language is Traditional Chinese (zh-TW).
 
@@ -33,28 +33,48 @@ Before you push, `npm run check` must pass. If you touched anything a user can s
 
 ## Architecture
 
-Clean Architecture with DDD. Dependencies point inward only:
+Feature-driven Clean Architecture with DDD.
 
 ```
-lib/domain                    entities, value objects, pure rules        (innermost)
-lib/facilitation, lib/diagram, lib/voice   application policy, pure functions
-lib/ai                        infrastructure: models, file system, external I/O
-app (routes), components (UI) delivery                                  (outermost)
+app/                         composition root: Next.js routes, pages, and app/providers.tsx
+features/<feature>/
+  domain/                    entities, value objects, pure rules           (innermost)
+  application/               use cases and the ports (interfaces) they need
+  infrastructure/            adapters that implement ports: models, files, HTTP, browser storage
+  ui/                        React screens and components
+shared/
+  kernel/                    domain types every feature shares
+  ui/                        UI primitives (button, badge, brand mark)
+  infrastructure/            adapters every feature shares (AI provider config)
+e2e/                         Playwright specs
 ```
+
+Features: `workshop` (the aggregate root, sample workshops, storage, shell), `domain-story` (stories, sentences, drafting, grammar, refinement, pictogram, replay), `story-map`, `example-mapping`, `scenarios`, `traceability`, `facilitation` (phases, skills, proposals, demo host, live facilitator, voice).
+
+Dependencies point inward only:
 
 | Layer | May import | Must not import |
 | --- | --- | --- |
-| `lib/domain` | itself | React, Next.js, `ai`/`@ai-sdk/*`, Node I/O, any other `lib/*`, `components`, `app` |
-| `lib/facilitation`, `lib/diagram`, `lib/voice` | `lib/domain`, pure libraries (`zod`, `yaml`) | React, Next.js, `ai`, Node I/O, `lib/ai`, `components`, `app` |
-| `lib/ai` | inner layers, `ai`, Node I/O | React, `components`, `app` |
-| `components` | inner layers; **types only** from `lib/ai` | Node I/O; runtime imports from `lib/ai` (call `/api/*` instead) |
+| `features/*/domain`, `shared/kernel` | other `domain` folders, `shared/kernel`, pure libraries (`zod`, `yaml`) | React, Next.js, `ai`/`@ai-sdk/*`, Node builtins, `application`, `infrastructure`, `ui`, `app` |
+| `features/*/application` | `domain`, other `application` folders | React, Next.js, model SDKs, Node builtins, `infrastructure`, `ui`, `app` |
+| `features/*/infrastructure`, `shared/infrastructure` | `domain`, `application`, model SDKs, Node builtins | React, `ui`, `app` |
+| `features/*/ui`, `shared/ui` | `domain`, `application`, other `ui`; **types only** from `infrastructure` | model SDKs, Node builtins, `app`, runtime imports from `infrastructure` |
 | `app` | everything | — |
+| `shared/*` | as its layer above | anything under `features/` |
 
-Import across folders with the `@/` alias (`@/lib/domain/types`), never with a parent path (`../`); parent paths are rejected so the rules can always see where an import points. Inner layers (`lib/domain`, `lib/facilitation`, `lib/diagram`, `lib/voice`) do not use dynamic `import()`, and components may not dynamically load `lib/ai` or model packages.
+How I/O is wired:
 
-These rules are enforced by `@typescript-eslint/no-restricted-imports` and `no-restricted-syntax` in `eslint.config.mjs` and proven by `architecture.test.ts`. Test files are exempt so they can wire layers together. If a rule blocks you, move the code to the right layer; do not loosen the rule or silence it with `eslint-disable`.
+- The application layer declares a port; infrastructure implements it; `app/` picks the implementation. The full list is in [ADR 0001](docs/adr/0001-feature-driven-clean-architecture.md): `WorkshopStore`, `FacilitatorGateway`, `SpeechToText` on the client; `SkillSource`, `FacilitatorModel`, `WritingModel`, `Transcriber` on the server.
+- Client adapters are injected through React providers in `app/providers.tsx`. Server adapters are wired in the route handlers under `app/api/`.
+- A new external dependency gets a port in `application` and an adapter in `infrastructure`. Do not call `fetch`, storage, or a model SDK from `domain`, `application`, or `ui`.
+- Device input (microphone, `MediaRecorder`, speech recognition) and page APIs (scrolling, downloads) are part of the UI and may stay there.
+- `domain` and `application` use no packages except pure ones (`zod`, `yaml`) and touch no runtime globals (`window`, `document`, `navigator`, `process`).
+- The `@/` alias is for product code only (`features`, `shared`, `app`); import packages by their package name. Do not alias globals (`const g = globalThis; g.fetch()`) to get around these rules.
+- Domain logic does not live in UI files. If a screen needs a rule, put it in `domain` or `application` and test it there.
 
-A feature-driven restructure (`features/<feature>/{domain,application,infrastructure,ui}`) is planned. Until it lands, keep new code in the layer above that matches its job, and keep pure logic separate from I/O so it can move without rewriting.
+Import from a layer folder with the `@/` alias (`@/features/domain-story/domain/model`). There are no barrels: nothing lives at a feature root or the `shared/` root, and `@/features/<feature>` alone is not importable. Never use a parent path (`../`); parent paths are rejected so the rules can always see where an import points. `domain` and `application` do not use dynamic `import()`, and the UI may not dynamically load infrastructure, `app`, or model packages, or import a computed path. There are no import cycles.
+
+These rules are enforced in `eslint.config.mjs` (`@typescript-eslint/no-restricted-imports`, `no-restricted-syntax`, `no-restricted-globals`, `no-restricted-properties`, `import/no-cycle`) and cannot be switched off in a comment, blanket or named. `architecture.test.ts` proves each rule fires and checks the folder layout (four layers per feature, no root files, no JSX outside `ui`). Test files are exempt from the import rules so they can wire layers together. If a rule blocks you, move the code to the right layer; do not loosen the rule or silence it.
 
 ## Facilitator skills
 
@@ -63,7 +83,7 @@ The live facilitator's method is not in code. It lives in `.github/skills/<name>
 - YAML frontmatter: `name` (same as the folder, lowercase-kebab), `description`, and `metadata.phases` (`all`, or a comma list of `scope`, `happy`, `backbone`, `alternatives`, `requirements`, `map`).
 - Markdown body: what the facilitator does in those phases.
 
-Every folder under `.github/skills/` is loaded as a facilitator skill, so every one must declare `metadata.phases`. `npm test` fails if a skill is malformed or a phase has no skill. Only the tool contract (how to call `proposeSentence`) stays in code, in `lib/facilitation/skills.ts`. To change how the facilitator behaves, edit the skill, not the code. There is no user-created skill and no skill list in the UI; `.github/skills/` is the single source.
+Every folder under `.github/skills/` is loaded as a facilitator skill, so every one must declare `metadata.phases`. `npm test` fails if a skill is malformed or a phase has no skill. Only the tool contract (how to call `proposeSentence`) stays in code, in `features/facilitation/domain/skill.ts`. To change how the facilitator behaves, edit the skill, not the code. There is no user-created skill and no skill list in the UI; `.github/skills/` is the single source.
 
 ## Testing
 
@@ -81,8 +101,10 @@ Every folder under `.github/skills/` is loaded as a facilitator skill, so every 
 Do not write tests or features that assume these already work:
 
 - Demo facilitation does not write its sentences back to the workshop, so a demo story does not flow into the map or examples. The e2e main flow continues on the car-rental demo for that reason.
-- In live mode the story-map phase still runs the scripted session in `lib/facilitation/story-map.ts`; the `talespec-story-map-workshop` skill is loaded but not reached from the screen.
+- In live mode the story-map phase still runs the scripted session in `features/story-map/application/map-facilitation.ts`; the `talespec-story-map-workshop` skill is loaded but not reached from the screen.
+- In live mode a sentence the model proposes is drawn as soon as it passes the grammar check. The facilitator reads it back and asks the expert to confirm, but there is no accept or reject control for it yet.
 - `/api/ai-status` reports live mode even when a skill file is broken; `/api/facilitate` then answers 500.
+- Several domain services take the whole `Workshop` aggregate, which couples features at the domain level (no module cycle). Narrow their inputs when you next change them; see ADR 0001.
 
 ## Working alongside other agents
 
