@@ -86,6 +86,7 @@ Talespec 是領域故事的工作臺。主持人和領域專家把一件事說�
 ```bash
 npm install
 npm test
+npm run test:e2e   # 端對端測試，第一次要先 npx playwright install chromium
 npm run dev
 ```
 

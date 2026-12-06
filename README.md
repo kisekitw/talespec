@@ -86,6 +86,7 @@ Node.js 20 or newer.
 ```bash
 npm install
 npm test
+npm run test:e2e   # end-to-end, first run: npx playwright install chromium
 npm run dev
 ```
 

@@ -65,6 +65,10 @@ export function TraceScreen({ workshop }: { workshop: Workshop }) {
                   <button
                     key={node.id}
                     type="button"
+                    aria-pressed={node.id === selected}
+                    data-testid="trace-node"
+                    data-kind={kind}
+                    data-state={node.id === selected ? "selected" : on ? "related" : "dim"}
                     onClick={() => router.replace(`/w/${workshop.id}/trace?node=${encodeURIComponent(node.id)}`)}
                     className={`block w-full rounded-2xl border px-3 py-2 text-left text-sm leading-5 ${
                       node.id === selected

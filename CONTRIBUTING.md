@@ -17,11 +17,12 @@ Open http://localhost:3000. Demo mode needs no API key.
 Run these before opening a pull request. They are the same commands as [CI](.github/workflows/ci.yml).
 
 ```bash
-npx vitest run
-npx tsc --noEmit
-npx eslint components lib app --max-warnings 0
+npm run check      # vitest, tsc, eslint (including the architecture rules)
 npx next build
+npm run test:e2e   # builds, then Playwright in demo mode
 ```
+
+The first e2e run needs a browser: `npx playwright install chromium`. Architecture and testing rules are in [AGENTS.md](AGENTS.md).
 
 ## What to change
 
