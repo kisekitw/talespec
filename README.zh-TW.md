@@ -1,0 +1,140 @@
+<p align="center">
+  <img src="docs/assets/talespec.svg" alt="Talespec" width="280" />
+</p>
+
+<p align="center">
+  從領域故事到故事地圖、例子，以及可以點回去的句子。
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT 授權" /></a>
+  <img src="https://img.shields.io/badge/Next.js-15-black?logo=nextdotjs&logoColor=white" alt="Next.js 15" />
+  <img src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white" alt="TypeScript 5" />
+  <a href="https://github.com/kisekitw/talespec/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/kisekitw/talespec/ci.yml?label=CI" alt="CI 狀態" /></a>
+</p>
+
+<p align="center">
+  <a href="./README.md">English</a> | 繁體中文
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/00-home.png" alt="Talespec 首頁，有大都會電影院與阿爾卑斯租車兩場工作坊" width="820" />
+</p>
+
+## Talespec 是什麼
+
+Talespec 是領域故事的工作臺。主持人和領域專家把一件事說成句子。句子表是後面所有東西的依據：
+
+領域故事 → 故事地圖 → 實例對照 → 情境與 Gherkin → 點回那一句
+
+沒有 API 金鑰也能跑。裡頭有兩場示範：電影院和汽車租賃。設好 `AI_PROVIDER` 和 `AI_MODEL` 之後，主持人和寫作幫手可以呼叫模型。模型提議的句子仍要先通過文法檢查才會畫上去。
+
+## 功能
+
+**引導。** 一次問一件事。排故事地圖可以一題一題問、貼上已知，或先猜一版並把假設標出來。
+
+<img src="docs/screenshots/01-facilitate.png" alt="引導對話和領域故事圖並排" width="720" />
+
+**重述。** 一句一句念，問這樣對嗎。粗故事裡的句子可以打開底下更細的走法。
+
+<img src="docs/screenshots/02-replay.png" alt="售票故事的重述" width="720" />
+
+**故事地圖。** 活動從左到右。故事放在它細化的活動下面。橫線是步行骨架、第二次釋出、第三次釋出。
+
+<img src="docs/screenshots/03-story-map.png" alt="有骨幹和三條釋出線的故事地圖" width="720" />
+
+**實例對照。** 只處理有決策點的故事，一次一則，大約 25 分鐘。黃故事、藍規則、綠例子、紅問題，可以改、拖、復原。
+
+<img src="docs/screenshots/04-example-mapping.png" alt="實例對照板" width="720" />
+
+**情境。** 先看具體的一筆。給開發的檔案和句子追溯標記收在後面。
+
+<img src="docs/screenshots/05-scenarios.png" alt="一筆租車情境" width="720" />
+
+**追溯。** 句子、故事、規則、例子、情境可以互相點回去。
+
+<img src="docs/screenshots/06-trace.png" alt="從句子追到例子" width="720" />
+
+引導輸入框還有語音，以及三個寫作幫手：說深一點、說白話、怎麼說比較好。沒有麥克風或語音模型時，語音會放進一段標明「示範辨識」的文字。
+
+## 快速開始
+
+需要 Node.js 20 或更新版本。
+
+```bash
+npm install
+npm test
+npm run dev
+```
+
+開啟 http://localhost:3000。
+
+預設是示範模式，不呼叫模型，也不需要 API 金鑰。
+
+## 環境變數
+
+把 `.env.example` 複製成 `.env.local`。下面的名稱是 `lib/ai/provider.ts` 實際會讀的。
+
+| 變數 | 是否必填 | 用途 |
+| --- | --- | --- |
+| `AI_PROVIDER` | 否 | `demo`（預設）、`gateway`、`openai` 或 `anthropic`。沒湊齊就留在示範模式。 |
+| `AI_MODEL` | 即時模式需要 | 模型名稱。程式裡不寫死。 |
+| `AI_GATEWAY_API_KEY` | provider 為 `gateway` 時 | AI Gateway 的金鑰。 |
+| `AI_API_KEY` | provider 為 `openai` 或 `anthropic` 時 | 供應商 API 金鑰。 |
+| `AI_TRANSCRIBE_MODEL` | 否 | OpenAI 語音轉文字的模型名稱。只有 provider 是 `openai` 且已經是即時模式才會用。否則走瀏覽器或標明的示範辨識。 |
+
+## 架構
+
+```mermaid
+flowchart LR
+  talk[引導] --> sentences[句子表]
+  sentences --> diagram[圖]
+  sentences --> map[故事地圖]
+  map --> examples[實例對照]
+  examples --> scenarios[情境與 Gherkin]
+  scenarios --> trace[追溯]
+  sentences --> trace
+```
+
+```text
+app/                  Next.js 路由
+  api/facilitate      即時主持人
+  api/assist          寫作幫手
+  api/transcribe      語音轉文字
+  api/ai-status       示範或即時
+  w/[workshopId]/[view]
+components/           畫面、圖、語音、外框
+lib/domain/           故事、文法、計畫、Gherkin、追溯
+lib/facilitation/     示範主持、故事地圖、幫手
+lib/diagram/          圖的排版
+lib/ai/               模型與主持人
+lib/voice/            錄音文案與示範辨識
+docs/screenshots/     產品畫面
+```
+
+句子表是依據。圖、地圖、例子和情境都從它來。
+
+## 之後要做的
+
+圖的排版還在改。縮到全貌時的句子順序、箭頭交叉，以及動詞是否貼在箭頭上，都還沒有到已出版領域故事圖的程度。
+
+另外：
+
+- 沒有麥克風，也沒有 `AI_TRANSCRIBE_MODEL` 時，語音是一段標明的示範文字。
+- 示範模式的主持人、故事地圖問題和三個幫手是固定稿。模型只在即時模式設完整時使用。
+- 第三次釋出沒有故事時，那一列仍會顯示。
+
+## 參與
+
+見 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+## 致謝
+
+- Stefan Hofer 與 Henning Schwentner 的 [Domain Storytelling](https://domainstorytelling.org/)。
+- Matt Wynne 的 [Example Mapping](https://cucumber.io/blog/bdd/example-mapping-introduction/)。
+- Jeff Patton 的 [User Story Mapping](https://www.jpattonassociates.com/user-story-mapping/)。
+- 引導的節奏參考 Dean Peters 的 [Product Manager Skills](https://github.com/deanpeters/Product-Manager-Skills)，特別是工作坊引導和使用者故事地圖的筆記。
+
+## 授權
+
+[MIT](LICENSE)

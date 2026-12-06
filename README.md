@@ -1,22 +1,65 @@
-# Talespec
+<p align="center">
+  <img src="docs/assets/talespec.svg" alt="Talespec" width="280" />
+</p>
 
-Talespec 是一個繁體中文的領域故事工作臺。跟領域專家把一件事說成句子，再從同一張句子表長出圖、故事地圖、實例對照和驗收情境。沒有金鑰也能把兩組示範走完。
+<p align="center">
+  From a domain story to a story map, examples, and a sentence you can trace.
+</p>
 
-示範內容是大都會電影院（Metropolis）和阿爾卑斯租車（Alphorn）。介面是繁體中文，領域詞可以中英並陳。
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license" /></a>
+  <img src="https://img.shields.io/badge/Next.js-15-black?logo=nextdotjs&logoColor=white" alt="Next.js 15" />
+  <img src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white" alt="TypeScript 5" />
+  <a href="https://github.com/kisekitw/talespec/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/kisekitw/talespec/ci.yml?label=CI" alt="CI status" /></a>
+</p>
 
-## 功能
+<p align="center">
+  English | <a href="./README.zh-TW.md">繁體中文</a>
+</p>
 
-- **引導**：主持人一次問一件事。排故事地圖時可以一題一題問、貼上已知，或先猜一版並把假設標出來。進度寫成「故事地圖 3/5」這種格式。
-- **語音**：引導輸入框可以錄音。沒有語音服務時，會放進一段標明「示範辨識」的文字，讓你先改再送。
-- **幫手**：說深一點、說白話、怎麼說比較好。它們只改寫你要說的話，不會自己把工作做完。
-- **重述**：一句一句念給對方聽，問「這樣對嗎？」。粗故事裡有更細走法的句子可以再打開。
-- **圖**：由句子表畫出來。行為者每則故事只出現一次，工作物件可以重複，活動是帶編號的箭頭。
-- **故事地圖**：骨幹從左到右，故事由上到下。橫線是步行骨架、第二次釋出、第三次釋出。較細的故事放在它細化的那一句下面。
-- **實例對照**：只處理有決策點的故事，一次一則，大約 25 分鐘。黃故事、藍規則、綠例子、紅問題，可以改、拖、復原。
-- **情境**：先看具體的一筆，例如一台什麼車、多少錢、每月多少。給開發的寫法收在後面，並帶著句子追溯標記。
-- **追溯**：句子、故事、規則、例子、情境可以互相點回去。
+<p align="center">
+  <img src="docs/screenshots/00-home.png" alt="Talespec home, with the Metropolis and Alphorn workshops" width="820" />
+</p>
 
-## 怎麼跑
+## What is Talespec
+
+Talespec is a workshop desk for domain storytelling. A facilitator and a domain expert tell one story as sentences. Those sentences are the source for everything else:
+
+domain story → story map → example mapping → scenarios and Gherkin → trace back to the sentence
+
+The host can run without an API key. Two seeded workshops, a cinema and a car lease, are included. When `AI_PROVIDER` and `AI_MODEL` are set, the host and the writing helpers can call a model. Proposed sentences still have to pass the grammar check before they are drawn.
+
+## Features
+
+**Facilitation.** One question at a time. Story mapping can start guided, from a paste, or from a labeled best guess.
+
+<img src="docs/screenshots/01-facilitate.png" alt="Facilitation chat beside the domain story diagram" width="720" />
+
+**Replay.** Walk the story sentence by sentence and ask whether it is right. A coarse sentence can open the finer stories under it.
+
+<img src="docs/screenshots/02-replay.png" alt="Replay of a ticket-selling story" width="720" />
+
+**Story map.** Activities run left to right. Stories sit under the activity they refine. Release lines are Walking Skeleton, Release 2, and Release 3.
+
+<img src="docs/screenshots/03-story-map.png" alt="Story map with a backbone and three release lines" width="720" />
+
+**Example mapping.** Only decision-point stories. One at a time, about 25 minutes. Yellow story, blue rules, green examples, red questions. Notes can be edited, moved, and undone.
+
+<img src="docs/screenshots/04-example-mapping.png" alt="Example mapping board" width="720" />
+
+**Scenarios.** A concrete case first. The developer file, with its sentence trace tag, stays behind that view.
+
+<img src="docs/screenshots/05-scenarios.png" alt="A concrete leasing scenario" width="720" />
+
+**Trace.** Sentences, stories, rules, examples, and scenarios link both ways.
+
+<img src="docs/screenshots/06-trace.png" alt="Trace view from a sentence to an example" width="720" />
+
+Voice input and three writing helpers (deepen, plain language, what to say next) live in the facilitation composer. Without a microphone or a transcription model, voice inserts a clearly labeled demo transcript.
+
+## Quick Start
+
+Node.js 20 or newer.
 
 ```bash
 npm install
@@ -24,45 +67,74 @@ npm test
 npm run dev
 ```
 
-開啟 <http://localhost:3000>。
+Open http://localhost:3000.
 
-## 示範模式
+Demo mode is the default. It does not call a model and does not need an API key.
 
-預設是示範模式，不呼叫模型。`AI_PROVIDER` 沒設、設成 `demo`，或金鑰與模型名稱沒湊齊時，都會留在示範模式。
+## Environment variables
 
-## 接上模型
+Copy `.env.example` to `.env.local`. Names below are the ones `lib/ai/provider.ts` reads.
 
-有金鑰時，引導可以改由模型擔任。模型名稱不寫死在程式裡，要用環境變數指定。
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `AI_PROVIDER` | No | `demo` (default), `gateway`, `openai`, or `anthropic`. Anything incomplete stays in demo. |
+| `AI_MODEL` | For live mode | Model id. Not hardcoded. |
+| `AI_GATEWAY_API_KEY` | When provider is `gateway` | Key for the AI Gateway. |
+| `AI_API_KEY` | When provider is `openai` or `anthropic` | Provider API key. |
+| `AI_TRANSCRIBE_MODEL` | No | OpenAI transcription model id. Used only when the provider is `openai` and live mode is already on. Otherwise the browser or the labeled demo transcript is used. |
 
-```bash
-# .env.local
-AI_PROVIDER=demo
-# 改成 gateway、openai 或 anthropic 才會呼叫模型
-# AI_PROVIDER=gateway
-# AI_MODEL=
-# gateway 用 AI_GATEWAY_API_KEY
-# openai / anthropic 用 AI_API_KEY
-# 語音轉文字另填，沒填就用瀏覽器或示範辨識
-# AI_TRANSCRIBE_MODEL=
+## Architecture
+
+```mermaid
+flowchart LR
+  talk[Facilitation] --> sentences[Sentence table]
+  sentences --> diagram[Pictogram]
+  sentences --> map[Story map]
+  map --> examples[Example mapping]
+  examples --> scenarios[Scenarios and Gherkin]
+  scenarios --> trace[Trace]
+  sentences --> trace
 ```
 
-| 變數 | 作用 |
-| --- | --- |
-| `AI_PROVIDER` | `demo`、`gateway`、`openai` 或 `anthropic` |
-| `AI_MODEL` | 模型名稱。live 模式必填 |
-| `AI_GATEWAY_API_KEY` | `AI_PROVIDER=gateway` 時使用 |
-| `AI_API_KEY` | `openai` 或 `anthropic` 時使用 |
-| `AI_TRANSCRIBE_MODEL` | OpenAI 語音轉文字的模型名稱。沒填則不呼叫語音服務 |
+```text
+app/                  Next.js routes
+  api/facilitate      live host
+  api/assist          writing helpers
+  api/transcribe      speech to text
+  api/ai-status       demo or live
+  w/[workshopId]/[view]
+components/           screens, pictogram, voice, chrome
+lib/domain/           stories, grammar, plan, gherkin, trace
+lib/facilitation/     scripted host, story map, helpers
+lib/diagram/          pictogram layout
+lib/ai/               provider and facilitator
+lib/voice/            recording copy and demo transcript
+docs/screenshots/     product captures
+```
 
-模型若提議一句，仍會先做文法檢查。缺了人、動作或工作物件，或把「如果」畫進同一則，就不會畫上去。
+The sentence table is the source. The picture, map, examples, and scenarios are derived from it.
 
-## 畫面
+## Roadmap
 
-`docs/screenshots/` 裡有引導、重述、故事地圖、實例對照、情境、追溯，以及語音、幫手和兩組示範的圖。
+Diagram layout is still being improved. Fit-to-view, reading order, arrow crossings, and whether each verb sits on its arrow are not yet at the quality of the published domain-story figures.
 
-## 已知限制
+Also still open:
 
-- 領域故事的圖還在改。縮到全貌時，句子順序、箭頭交叉和動詞是否貼在箭頭上，都還沒有到可以當成品的程度。
-- 沒有麥克風、也沒有 `AI_TRANSCRIBE_MODEL` 時，語音是一段標明的示範文字。
-- 示範模式的引導、故事地圖問題和三個幫手是固定稿。設好 `AI_PROVIDER` 和 `AI_MODEL` 之後，引導和幫手才會呼叫模型。
-- 故事地圖的第三次釋出如果沒有故事，那一列會是空的。
+- Voice without a microphone or `AI_TRANSCRIBE_MODEL` uses a labeled demo line.
+- In demo mode the host, the story-map questions, and the three helpers are scripted. A model is used only when live mode is fully configured.
+- The third release row is shown even when it has no stories.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Acknowledgements
+
+- [Domain Storytelling](https://domainstorytelling.org/) by Stefan Hofer and Henning Schwentner.
+- [Example Mapping](https://cucumber.io/blog/bdd/example-mapping-introduction/) by Matt Wynne.
+- [User Story Mapping](https://www.jpattonassociates.com/user-story-mapping/) by Jeff Patton.
+- Facilitation rhythm inspired by Dean Peters’ [Product Manager Skills](https://github.com/deanpeters/Product-Manager-Skills), in particular the workshop-facilitation and user-story-mapping workshop notes.
+
+## License
+
+[MIT](LICENSE)
