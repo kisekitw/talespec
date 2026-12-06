@@ -3,6 +3,9 @@
 import { createHttpFacilitatorGateway } from "@/features/facilitation/infrastructure/http-facilitator-gateway";
 import { createHttpSpeechToText } from "@/features/facilitation/infrastructure/http-speech-to-text";
 import { FacilitationServicesProvider } from "@/features/facilitation/ui/facilitation-services";
+import { createSourceImporter } from "@/features/requirement-sources/application/import-source";
+import { pptxSlideReader } from "@/features/requirement-sources/infrastructure/pptx-slide-reader";
+import { SourceImporterProvider } from "@/features/requirement-sources/ui/source-services";
 import { createBrowserWorkshopStore } from "@/features/workshop/infrastructure/browser-workshop-store";
 import { WorkshopProvider } from "@/features/workshop/ui/workshop-context";
 
@@ -10,11 +13,18 @@ import { WorkshopProvider } from "@/features/workshop/ui/workshop-context";
 const gateway = createHttpFacilitatorGateway();
 const speechToText = createHttpSpeechToText();
 const openBrowserStore = () => createBrowserWorkshopStore(window.localStorage);
+const importer = createSourceImporter({
+  slides: pptxSlideReader,
+  newId: () => `src-${crypto.randomUUID().slice(0, 8)}`,
+  now: () => new Date(),
+});
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <FacilitationServicesProvider gateway={gateway} speechToText={speechToText}>
-      <WorkshopProvider createStore={openBrowserStore}>{children}</WorkshopProvider>
+      <SourceImporterProvider importer={importer}>
+        <WorkshopProvider createStore={openBrowserStore}>{children}</WorkshopProvider>
+      </SourceImporterProvider>
     </FacilitationServicesProvider>
   );
 }

@@ -1,5 +1,6 @@
 import type { DomainStory, RefinementLink } from "@/features/domain-story/domain/model";
 import type { ExampleMap } from "@/features/example-mapping/domain/model";
+import type { RequirementSource } from "@/features/requirement-sources/domain/model";
 import type { Scenario } from "@/features/scenarios/domain/model";
 import type { StoryMap } from "@/features/story-map/domain/model";
 
@@ -26,4 +27,6 @@ export type Workshop = {
   refinements: RefinementLink[];
   /** Transcript of the finished demo session. */
   transcript: ChatMessage[];
+  /** Requirement material the provider uploaded. Absent in workshops saved before uploads existed. */
+  sources?: RequirementSource[];
 };

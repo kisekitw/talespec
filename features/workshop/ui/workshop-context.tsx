@@ -7,6 +7,8 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 
 type WorkshopContextValue = {
   ready: boolean;
+  /** True when the last change could not be saved in this browser. */
+  unsaved: boolean;
   workshops: Workshop[];
   reset: () => void;
   updateWorkshop: (id: string, recipe: (workshop: Workshop) => Workshop) => void;
@@ -21,6 +23,7 @@ const WorkshopContext = createContext<WorkshopContextValue | null>(null);
 export function WorkshopProvider({ createStore, children }: { createStore: () => WorkshopStore; children: React.ReactNode }) {
   const [workshops, setWorkshops] = useState<Workshop[]>(() => cloneWorkshops());
   const [store, setStore] = useState<WorkshopStore | null>(null);
+  const [unsaved, setUnsaved] = useState(false);
 
   useEffect(() => {
     const opened = createStore();
@@ -32,12 +35,20 @@ export function WorkshopProvider({ createStore, children }: { createStore: () =>
   }, []);
 
   useEffect(() => {
-    store?.save(workshops);
+    if (!store) return;
+    try {
+      store.save(workshops);
+      setUnsaved(false);
+    } catch {
+      // Storage is full or blocked: keep working in memory and tell the person.
+      setUnsaved(true);
+    }
   }, [store, workshops]);
 
   const value = useMemo<WorkshopContextValue>(
     () => ({
       ready: store !== null,
+      unsaved,
       workshops,
       reset: () => {
         store?.clear();
@@ -47,7 +58,7 @@ export function WorkshopProvider({ createStore, children }: { createStore: () =>
         setWorkshops((current) => current.map((workshop) => (workshop.id === id ? recipe(workshop) : workshop)));
       },
     }),
-    [store, workshops],
+    [store, unsaved, workshops],
   );
 
   return <WorkshopContext.Provider value={value}>{children}</WorkshopContext.Provider>;

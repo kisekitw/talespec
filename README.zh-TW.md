@@ -53,6 +53,8 @@ Talespec 是領域故事的工作臺。主持人和領域專家把一件事說�
 
 ## 功能
 
+**需求資料。** 上傳手上已有的 Markdown 筆記或 PowerPoint 簡報。每一段、每個項目、每列表格、每頁的每一段文字都成為一個段落，並記得它在哪個標題第幾行，或第幾頁。主持人會猜每一段在講哪一句；領域專家確認了才會連起來。連起來的段落會出現在追溯裡，也會成為 Gherkin 的 `@source:` 標記。即時模式下，主持人也會把它們當成提問的線索。
+
 **引導。** 一次問一件事。排故事地圖可以一題一題問、貼上已知，或先猜一版並把假設標出來。
 
 <img src="docs/screenshots/01-facilitate.png" alt="引導對話和領域故事圖並排" width="720" />
@@ -73,7 +75,7 @@ Talespec 是領域故事的工作臺。主持人和領域專家把一件事說�
 
 <img src="docs/screenshots/05-scenarios.png" alt="一筆租車情境" width="720" />
 
-**追溯。** 句子、故事、規則、例子、情境可以互相點回去。
+**追溯。** 需求段落、句子、故事、規則、例子、情境可以互相點回去。
 
 <img src="docs/screenshots/06-trace.png" alt="從句子追到例子" width="720" />
 
@@ -133,6 +135,7 @@ features/             一個功能一個資料夾：domain、application、infra
   example-mapping/    實例對照板
   scenarios/          情境與 Gherkin
   traceability/       追溯
+  requirement-sources/ 上傳的 md 和 pptx、段落、和句子的對應
   facilitation/       階段、技能、提議、示範主持、即時主持人、語音
 shared/               共用型別、畫面元件、AI 設定
 e2e/                  Playwright 端對端測試

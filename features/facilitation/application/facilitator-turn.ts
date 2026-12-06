@@ -8,6 +8,8 @@ export type FacilitatorTurnInput = {
   sentences: string[];
   phase: FacilitationPhase;
   messages: { role: "user" | "assistant"; text: string }[];
+  /** Requirement passages the provider uploaded: clues to ask about, never facts to draw. */
+  sources?: { id: string; label: string; text: string }[];
 };
 
 export type FacilitatorTurn = { say: string; proposals: ProposedSentence[] };

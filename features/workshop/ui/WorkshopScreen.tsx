@@ -3,6 +3,7 @@
 import { Chrome } from "@/features/workshop/ui/Chrome";
 import { ExampleScreen } from "@/features/example-mapping/ui/ExampleScreen";
 import { FacilitateScreen } from "@/features/facilitation/ui/FacilitateScreen";
+import { SourcesScreen } from "@/features/requirement-sources/ui/SourcesScreen";
 import { MapScreen } from "@/features/story-map/ui/MapScreen";
 import { ReplayScreen } from "@/features/domain-story/ui/ReplayScreen";
 import { ScenarioScreen } from "@/features/scenarios/ui/ScenarioScreen";
@@ -10,6 +11,7 @@ import { TraceScreen } from "@/features/traceability/ui/TraceScreen";
 import { useWorkshops } from "@/features/workshop/ui/workshop-context";
 
 const views = {
+  sources: SourcesScreen,
   facilitate: FacilitateScreen,
   replay: ReplayScreen,
   map: MapScreen,

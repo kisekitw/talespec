@@ -4,6 +4,7 @@ import type { Workshop } from "@/features/workshop/domain/workshop";
 export interface WorkshopStore {
   /** Saved workshops, or null when nothing usable is saved. */
   load(): Workshop[] | null;
+  /** Throws when the storage is full or unavailable; the caller keeps the workshops in memory. */
   save(workshops: Workshop[]): void;
   clear(): void;
 }

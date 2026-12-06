@@ -85,6 +85,8 @@ export type Sentence = {
   differs?: boolean;
   /** Parallel activities may share a number. Unused in the seeded stories. */
   parallel?: boolean;
+  /** Requirement-source passages the expert confirmed this sentence comes from. */
+  sourcePassageIds?: string[];
 };
 
 export type StoryGroup = {

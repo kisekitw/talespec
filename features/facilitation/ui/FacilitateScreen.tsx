@@ -8,6 +8,7 @@ import { useWorkshops } from "@/features/workshop/ui/workshop-context";
 import { reviewGrammar, sentenceGloss } from "@/features/domain-story/domain/grammar";
 import { linksFrom } from "@/features/domain-story/domain/hierarchy";
 import { appendDraftSentence } from "@/features/domain-story/domain/drafting";
+import { facilitatorContext } from "@/features/requirement-sources/domain/review";
 import { toSentenceDraft } from "@/features/facilitation/domain/proposal";
 import { blankStory, guideOpening, guideReply } from "@/features/facilitation/application/demo-host";
 import type { FacilitationPhase, Suggestion } from "@/features/facilitation/domain/phase";
@@ -142,6 +143,7 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
             role: bubble.role === "expert" ? ("user" as const) : ("assistant" as const),
             text: bubble.text,
           })),
+          sources: facilitatorContext(workshop),
         });
         if (turn) {
           let next = base;

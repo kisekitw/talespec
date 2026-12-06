@@ -2,6 +2,7 @@ import { runFacilitatorTurn } from "@/features/facilitation/application/facilita
 import { isFacilitationPhase, type FacilitationPhase } from "@/features/facilitation/domain/phase";
 import { NoSkillForPhaseError, SkillFormatError } from "@/features/facilitation/domain/skill";
 import { createModelFacilitator } from "@/features/facilitation/infrastructure/model-facilitator";
+import { FACILITATOR_CONTEXT_LIMITS } from "@/features/requirement-sources/domain/model";
 import { repoSkillSource } from "@/features/facilitation/infrastructure/skill-catalog";
 import { describeAi, resolveModel } from "@/shared/infrastructure/ai-provider";
 import { z } from "zod";
@@ -12,6 +13,16 @@ const bodySchema = z.object({
   sentences: z.array(z.string()),
   phase: z.custom<FacilitationPhase>(isFacilitationPhase, "不認識的階段").default("scope"),
   messages: z.array(z.object({ role: z.enum(["user", "assistant"]), text: z.string() })).max(40),
+  sources: z
+    .array(
+      z.object({
+        id: z.string().max(200),
+        label: z.string().max(FACILITATOR_CONTEXT_LIMITS.maxLabelChars),
+        text: z.string().max(FACILITATOR_CONTEXT_LIMITS.maxTextChars),
+      }),
+    )
+    .max(FACILITATOR_CONTEXT_LIMITS.maxPassages)
+    .optional(),
 });
 
 /** Composition root for a live facilitator turn: repo skills plus the configured model. */

@@ -2,6 +2,7 @@
 
 import { featureFile, junitSketch, scenarioToGherkin } from "@/features/scenarios/domain/gherkin";
 import { sentenceCaption } from "@/features/domain-story/domain/hierarchy";
+import { passagesBehind } from "@/features/requirement-sources/domain/review";
 import type { Workshop } from "@/features/workshop/domain/workshop";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -15,10 +16,11 @@ export function ScenarioScreen({ workshop }: { workshop: Workshop }) {
   const [showDev, setShowDev] = useState(false);
   const scenario = workshop.scenarios.find((item) => item.id === scenarioId) ?? initial;
   if (!scenario) return <p>還沒有從句子寫出的情境。</p>;
-  const gherkin = scenarioToGherkin(workshop.title, scenario, "zh");
-  const english = scenarioToGherkin(workshop.titleEn, scenario, "en");
+  const sources = passagesBehind(workshop, scenario.sentenceIds);
+  const gherkin = scenarioToGherkin(workshop.title, scenario, "zh", sources);
+  const english = scenarioToGherkin(workshop.titleEn, scenario, "en", sources);
   const junit = junitSketch(scenario);
-  const file = featureFile(workshop.title, workshop.scenarios);
+  const file = featureFile(workshop.title, workshop.scenarios, (item) => passagesBehind(workshop, item.sentenceIds));
 
   return (
     <div data-testid="scenario-screen" className="space-y-4">
@@ -50,6 +52,17 @@ export function ScenarioScreen({ workshop }: { workshop: Workshop }) {
           ))}
           {scenario.origin === "sentence" ? "　這則直接從句子來，不是決策點，所以沒有另開實例對照。" : "　這則來自實例對照。"}
         </p>
+        {sources.length ? (
+          <p data-testid="scenario-sources" className="mt-1 text-sm text-slate-500">
+            需求來源：
+            {sources.map((source, index) => (
+              <Link key={source.id} href={`/w/${workshop.id}/trace?node=${encodeURIComponent(`source:${source.id}`)}`} className="underline">
+                {index ? "、" : ""}
+                {source.label}
+              </Link>
+            ))}
+          </p>
+        ) : null}
         <h2 data-testid="scenario-prose" className="mt-3 font-semibold text-4xl leading-tight">{scenario.prose}</h2>
         {scenario.headers && scenario.rows ? (
           <div className="mt-5 overflow-x-auto">

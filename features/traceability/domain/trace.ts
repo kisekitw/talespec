@@ -1,6 +1,8 @@
+import { passageLabel } from "@/features/requirement-sources/domain/passages";
+import { sourcesOf } from "@/features/requirement-sources/domain/review";
 import type { Workshop } from "@/features/workshop/domain/workshop";
 
-export type TraceKind = "sentence" | "story" | "rule" | "example" | "scenario";
+export type TraceKind = "source" | "sentence" | "story" | "rule" | "example" | "scenario";
 
 export type TraceNode = {
   id: string;
@@ -45,6 +47,30 @@ export function buildTrace(workshop: Workshop): TraceGraph {
         detail: sentence.natural,
         sentenceIds: [sentence.id],
       });
+    }
+  }
+
+  // Requirement passages the expert confirmed, upstream of their sentences.
+  const sentenceIdsByPassage = new Map<string, string[]>();
+  for (const story of workshop.stories) {
+    for (const sentence of story.sentences) {
+      for (const passageId of sentence.sourcePassageIds ?? []) {
+        sentenceIdsByPassage.set(passageId, [...(sentenceIdsByPassage.get(passageId) ?? []), sentence.id]);
+      }
+    }
+  }
+  for (const source of sourcesOf(workshop)) {
+    for (const passage of source.passages) {
+      const sentenceIds = sentenceIdsByPassage.get(passage.id);
+      if (!sentenceIds) continue;
+      add({
+        id: `source:${passage.id}`,
+        kind: "source",
+        title: passageLabel(source, passage),
+        detail: passage.text,
+        sentenceIds,
+      });
+      for (const sentenceId of sentenceIds) link(`source:${passage.id}`, `sentence:${sentenceId}`);
     }
   }
 

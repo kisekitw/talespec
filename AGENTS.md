@@ -13,6 +13,7 @@ The sentence table is the source of truth. Everything else is derived from it an
 ## Product rules the code must keep
 
 - The facilitator never writes facts the expert did not say. Anything inferred is a **proposal** and needs the expert's acceptance before it is drawn or stored.
+- Uploaded requirement material is a clue, not a fact. A passage is linked to a sentence only when the expert accepts the link.
 - Every sentence a model proposes passes the grammar check (`features/domain-story/domain/grammar.ts`) before it reaches the picture.
 - Demo mode (`AI_PROVIDER=demo`, the default) works with no API key. Never make a feature depend on a live model without a demo path.
 - The UI language is Traditional Chinese (zh-TW).
@@ -49,7 +50,7 @@ shared/
 e2e/                         Playwright specs
 ```
 
-Features: `workshop` (the aggregate root, sample workshops, storage, shell), `domain-story` (stories, sentences, drafting, grammar, refinement, pictogram, replay), `story-map`, `example-mapping`, `scenarios`, `traceability`, `facilitation` (phases, skills, proposals, demo host, live facilitator, voice).
+Features: `workshop` (the aggregate root, sample workshops, storage, shell), `domain-story` (stories, sentences, drafting, grammar, refinement, pictogram, replay), `story-map`, `example-mapping`, `scenarios`, `traceability`, `requirement-sources` (uploaded Markdown and PowerPoint, passages, links to sentences), `facilitation` (phases, skills, proposals, demo host, live facilitator, voice).
 
 Dependencies point inward only:
 
@@ -64,7 +65,7 @@ Dependencies point inward only:
 
 How I/O is wired:
 
-- The application layer declares a port; infrastructure implements it; `app/` picks the implementation. The full list is in [ADR 0001](docs/adr/0001-feature-driven-clean-architecture.md): `WorkshopStore`, `FacilitatorGateway`, `SpeechToText` on the client; `SkillSource`, `FacilitatorModel`, `WritingModel`, `Transcriber` on the server.
+- The application layer declares a port; infrastructure implements it; `app/` picks the implementation. The full list is in [ADR 0001](docs/adr/0001-feature-driven-clean-architecture.md): `WorkshopStore`, `FacilitatorGateway`, `SpeechToText`, `SourceImporter` (with its `SlideReader`) on the client; `SkillSource`, `FacilitatorModel`, `WritingModel`, `Transcriber` on the server.
 - Client adapters are injected through React providers in `app/providers.tsx`. Server adapters are wired in the route handlers under `app/api/`.
 - A new external dependency gets a port in `application` and an adapter in `infrastructure`. Do not call `fetch`, storage, or a model SDK from `domain`, `application`, or `ui`.
 - Device input (microphone, `MediaRecorder`, speech recognition) and page APIs (scrolling, downloads) are part of the UI and may stay there.
@@ -104,6 +105,7 @@ Do not write tests or features that assume these already work:
 - In live mode the story-map phase still runs the scripted session in `features/story-map/application/map-facilitation.ts`; the `talespec-story-map-workshop` skill is loaded but not reached from the screen.
 - In live mode a sentence the model proposes is drawn as soon as it passes the grammar check. The facilitator reads it back and asks the expert to confirm, but there is no accept or reject control for it yet.
 - `/api/ai-status` reports live mode even when a skill file is broken; `/api/facilitate` then answers 500.
+- Requirement sources accept only Markdown (UTF-8, UTF-16 with BOM, or Big5) and `.pptx` (slide text, speaker notes, hidden slides marked). The text is kept in the browser with the workshop (no server storage), so sizes are capped (`SOURCE_LIMITS`); a file with too many passages keeps the first ones and says so. The demo facilitator's link suggestion is a simple wording overlap. The live model reads passages, fenced as data, within `FACILITATOR_CONTEXT_LIMITS`, which the API route also enforces; it does not propose links.
 - Several domain services take the whole `Workshop` aggregate, which couples features at the domain level (no module cycle). Narrow their inputs when you next change them; see ADR 0001.
 
 ## Working alongside other agents

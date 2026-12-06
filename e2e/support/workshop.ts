@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
 /** Sidebar navigation, the way a facilitator moves between screens. */
-export async function openView(page: Page, label: "引導" | "重述" | "故事地圖" | "實例對照" | "情境" | "追溯") {
+export async function openView(page: Page, label: "需求資料" | "引導" | "重述" | "故事地圖" | "實例對照" | "情境" | "追溯") {
   await page.getByRole("navigation", { name: "工作區" }).getByRole("link", { name: label, exact: true }).click();
   await expect(page.getByRole("navigation", { name: "工作區" }).getByRole("link", { name: label, exact: true })).toHaveAttribute(
     "aria-current",

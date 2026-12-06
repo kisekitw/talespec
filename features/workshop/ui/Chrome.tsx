@@ -4,6 +4,7 @@ import { TalespecMark } from "@/shared/ui/TalespecMark";
 import { useWorkshops } from "@/features/workshop/ui/workshop-context";
 import { cn } from "@/shared/ui/cn";
 import {
+  FileText,
   GitBranch,
   LayoutGrid,
   Map,
@@ -17,6 +18,7 @@ import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 
 const views = [
+  { id: "sources", label: "需求資料", icon: FileText },
   { id: "facilitate", label: "引導", icon: MessageSquare },
   { id: "replay", label: "重述", icon: Play },
   { id: "map", label: "故事地圖", icon: Map },
@@ -27,7 +29,7 @@ const views = [
 
 export function Chrome({ workshopId, children }: { workshopId?: string; children: ReactNode }) {
   const pathname = usePathname();
-  const { workshops, reset } = useWorkshops();
+  const { workshops, reset, unsaved } = useWorkshops();
   const current = workshops.find((workshop) => workshop.id === workshopId) ?? workshops[0];
   const viewId = pathname.split("/").at(-1);
   const view = views.find((item) => item.id === viewId);
@@ -108,7 +110,14 @@ export function Chrome({ workshopId, children }: { workshopId?: string; children
             </button>
           </div>
         </header>
-        <main className="min-h-0 flex-1 overflow-auto p-6">{children}</main>
+        <main className="min-h-0 flex-1 overflow-auto p-6">
+          {unsaved ? (
+            <p role="alert" data-testid="unsaved-warning" className="mb-4 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              這個瀏覽器的儲存空間滿了，最近的修改還在畫面上，但重新整理就會不見。先移除用不到的需求資料，或清掉其他網站的資料。
+            </p>
+          ) : null}
+          {children}
+        </main>
       </div>
     </div>
   );

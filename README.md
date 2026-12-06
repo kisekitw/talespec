@@ -53,6 +53,8 @@ The host can run without an API key. Two seeded workshops, a cinema and a car le
 
 ## Features
 
+**Requirement sources.** Upload the Markdown notes or PowerPoint decks you already have. Each paragraph, list item, table row, or slide paragraph becomes a passage that remembers its heading and line, or its slide. The facilitator guesses which sentence each passage supports; nothing is linked until the expert accepts. Accepted passages show up in the trace and as `@source:` tags in the Gherkin. In live mode the facilitator also reads them as clues for its questions.
+
 **Facilitation.** One question at a time. Story mapping can start guided, from a paste, or from a labeled best guess.
 
 <img src="docs/screenshots/01-facilitate.png" alt="Facilitation chat beside the domain story diagram" width="720" />
@@ -73,7 +75,7 @@ The host can run without an API key. Two seeded workshops, a cinema and a car le
 
 <img src="docs/screenshots/05-scenarios.png" alt="A concrete leasing scenario" width="720" />
 
-**Trace.** Sentences, stories, rules, examples, and scenarios link both ways.
+**Trace.** Requirement passages, sentences, stories, rules, examples, and scenarios link both ways.
 
 <img src="docs/screenshots/06-trace.png" alt="Trace view from a sentence to an example" width="720" />
 
@@ -133,6 +135,7 @@ features/             one folder per feature: domain, application, infrastructur
   example-mapping/    example mapping board
   scenarios/          scenarios and Gherkin
   traceability/       trace graph and screen
+  requirement-sources/ uploaded md and pptx, passages, links to sentences
   facilitation/       phases, skills, proposals, demo host, live facilitator, voice
 shared/               kernel types, UI primitives, AI provider config
 e2e/                  Playwright end-to-end tests

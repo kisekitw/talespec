@@ -5,8 +5,9 @@ import type { Workshop } from "@/features/workshop/domain/workshop";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
-const order: TraceKind[] = ["sentence", "story", "rule", "example", "scenario"];
+const order: TraceKind[] = ["source", "sentence", "story", "rule", "example", "scenario"];
 const labels: Record<TraceKind, string> = {
+  source: "需求來源",
   sentence: "句子",
   story: "故事",
   rule: "規則",
@@ -23,6 +24,7 @@ export function TraceScreen({ workshop }: { workshop: Workshop }) {
   const focusIds = connected.has(selected) ? connected : new Set([selected]);
 
   function hrefFor(id: string, kind: TraceKind): string | null {
+    if (kind === "source") return `/w/${workshop.id}/sources?passage=${encodeURIComponent(id.replace("source:", ""))}`;
     if (kind === "sentence") {
       const sentenceId = id.replace("sentence:", "");
       const story = workshop.stories.find((item) => item.sentences.some((sentence) => sentence.id === sentenceId));
@@ -52,8 +54,8 @@ export function TraceScreen({ workshop }: { workshop: Workshop }) {
           點任何一張卡片，相關的句子、故事、規則、例子和情境會一起亮起來。兩邊都能點回去。
         </p>
       </div>
-      <div className="grid gap-3 lg:grid-cols-5">
-        {order.map((kind) => (
+      <div className={`grid gap-3 ${graph.nodes.some((node) => node.kind === "source") ? "lg:grid-cols-6" : "lg:grid-cols-5"}`}>
+        {order.filter((kind) => kind !== "source" || graph.nodes.some((node) => node.kind === "source")).map((kind) => (
           <section key={kind} className="space-y-2">
             <h2 className="text-sm text-slate-500">{labels[kind]}</h2>
             {graph.nodes
