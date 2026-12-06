@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="docs/assets/talespec.svg" alt="Talespec" width="280" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/talespec-logo-dark.svg" />
+    <img src="docs/assets/talespec-logo.svg" alt="Talespec" width="280" />
+  </picture>
 </p>
 
 <p align="center">

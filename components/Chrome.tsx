@@ -1,5 +1,6 @@
 "use client";
 
+import { TalespecMark } from "@/components/TalespecMark";
 import { useWorkshops } from "@/components/workshop-context";
 import { cn } from "@/lib/utils";
 import {
@@ -35,7 +36,7 @@ export function Chrome({ workshopId, children }: { workshopId?: string; children
     <div className="flex h-screen bg-slate-50 text-slate-900">
       <aside className="flex w-60 shrink-0 flex-col border-r border-slate-200 bg-white">
         <Link href="/" className="flex items-center gap-2 border-b border-slate-200 px-4 py-4">
-          <span className="grid h-8 w-8 place-items-center rounded-md bg-[#1570EF] text-sm font-semibold text-white">T</span>
+          <TalespecMark className="h-8 w-8 shrink-0" />
           <span>
             <span className="block text-sm font-semibold leading-4">Talespec</span>
             <span className="text-xs text-slate-500">領域故事</span>
