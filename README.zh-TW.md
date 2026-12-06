@@ -18,8 +18,27 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/00-home.png" alt="Talespec 首頁，有大都會電影院與阿爾卑斯租車兩場工作坊" width="820" />
+  <img src="docs/screenshots/01d-story-map-facilitation.png" alt="引導：階段列、主持人對話，以及當場畫出的領域故事" width="820" />
 </p>
+
+<table>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/02b-replay-alphorn.png" alt="重述，麵包屑從粗的租車故事進到報價" />
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/03-story-map.png" alt="故事地圖：骨幹從左到右，以及釋出橫線" />
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <img src="docs/screenshots/04-example-mapping.png" alt="實例對照便利貼：故事、規則、例子、問題" />
+    </td>
+    <td>
+      <img src="docs/screenshots/05-scenarios.png" alt="具體情境，以及給開發的 Gherkin 和句子追溯標記" />
+    </td>
+  </tr>
+</table>
 
 ## Talespec 是什麼
 

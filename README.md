@@ -18,8 +18,27 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/00-home.png" alt="Talespec home, with the Metropolis and Alphorn workshops" width="820" />
+  <img src="docs/screenshots/01d-story-map-facilitation.png" alt="Facilitation: phase bar, guide chat, and the live domain-story diagram" width="820" />
 </p>
+
+<table>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/02b-replay-alphorn.png" alt="Replay with a nested breadcrumb from the coarse lease story into the offer" />
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/03-story-map.png" alt="Story map with a left-to-right backbone and release lines" />
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <img src="docs/screenshots/04-example-mapping.png" alt="Example mapping notes: story, rules, examples, and questions" />
+    </td>
+    <td>
+      <img src="docs/screenshots/05-scenarios.png" alt="A concrete scenario with the developer Gherkin and its sentence trace tag" />
+    </td>
+  </tr>
+</table>
 
 ## What is Talespec
 
