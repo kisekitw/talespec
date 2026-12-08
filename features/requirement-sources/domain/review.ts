@@ -54,16 +54,35 @@ export function findPassage(workshop: Workshop, passageId: string): { source: Re
   return null;
 }
 
+/** Sentence ids linked to each passage, built in one pass over the sentences. */
+function linksByPassage(workshop: Workshop): Map<string, string[]> {
+  const links = new Map<string, string[]>();
+  for (const sentence of allSentences(workshop)) {
+    for (const passageId of sentence.sourcePassageIds ?? []) links.set(passageId, [...(links.get(passageId) ?? []), sentence.id]);
+  }
+  return links;
+}
+
+function statusOf(passage: SourcePassage, linked: string[] | undefined): PassageReview["status"] {
+  return linked?.length ? "linked" : passage.dismissed ? "dismissed" : "open";
+}
+
+/** How many passages are linked, set aside, or still open; cheap, with no suggestions computed. */
+export function passageStatusCounts(workshop: Workshop): Record<PassageReview["status"], number> {
+  const links = linksByPassage(workshop);
+  const counts = { linked: 0, dismissed: 0, open: 0 };
+  for (const source of sourcesOf(workshop)) for (const passage of source.passages) counts[statusOf(passage, links.get(passage.id))] += 1;
+  return counts;
+}
+
 /** Every passage with what the expert decided about it, and the facilitator's guess where nothing is decided. */
 export function reviewPassages(workshop: Workshop): PassageReview[] {
-  const sentences = allSentences(workshop);
-  const candidates = sentences.map((sentence) => ({ id: sentence.id, text: sentence.natural }));
+  const links = linksByPassage(workshop);
+  const candidates = allSentences(workshop).map((sentence) => ({ id: sentence.id, text: sentence.natural }));
   return sourcesOf(workshop).flatMap((source) =>
     source.passages.map((passage) => {
-      const linkedSentenceIds = sentences
-        .filter((sentence) => sentence.sourcePassageIds?.includes(passage.id))
-        .map((sentence) => sentence.id);
-      const status = linkedSentenceIds.length ? "linked" : passage.dismissed ? "dismissed" : "open";
+      const linkedSentenceIds = links.get(passage.id) ?? [];
+      const status = statusOf(passage, linkedSentenceIds);
       return {
         source,
         passage,

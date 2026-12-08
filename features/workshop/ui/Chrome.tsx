@@ -5,6 +5,7 @@ import { useWorkshops } from "@/features/workshop/ui/workshop-context";
 import { cn } from "@/shared/ui/cn";
 import {
   FileText,
+  Package,
   GitBranch,
   LayoutGrid,
   Map,
@@ -25,6 +26,7 @@ const views = [
   { id: "examples", label: "實例對照", icon: LayoutGrid },
   { id: "scenarios", label: "情境", icon: Table2 },
   { id: "trace", label: "追溯", icon: GitBranch },
+  { id: "artifacts", label: "成果", icon: Package },
 ];
 
 export function Chrome({ workshopId, children }: { workshopId?: string; children: ReactNode }) {

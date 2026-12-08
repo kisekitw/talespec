@@ -1,0 +1,72 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { expect, test } from "@playwright/test";
+import { downloadExport } from "./support/workshop";
+
+test.describe("artifacts", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/w/alphorn/artifacts");
+    await expect(page.getByTestId("artifacts-screen")).toBeVisible();
+  });
+
+  test("lists every artifact and previews it", async ({ page }) => {
+    await expect(page.getByTestId("artifact-file")).toHaveCount(6);
+    await expect(page.getByTestId("artifact-preview")).toContainText("工作坊成果摘要");
+    await page.getByTestId("artifact-file").filter({ hasText: "通用語言" }).click();
+    await expect(page.getByTestId("artifact-file").filter({ hasText: "通用語言" })).toHaveAttribute("aria-current", "true");
+    await expect(page.getByTestId("artifact-preview")).toContainText("| 詞 | 英文 | 類型 |");
+  });
+
+  test("one click downloads everything, and every backlog row names its sentences", async ({ page }) => {
+    const { files } = await downloadExport(page);
+    expect(files["summary.md"]).toContain("工作坊成果摘要");
+    const rows = files["backlog.csv"]!.replace(/^﻿/, "").trim().split("\r\n").slice(1);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) expect(row).toMatch(/A\d+-\d+ /);
+  });
+
+  test("a draft story map is exported as a draft, never as an agreed order", async ({ page }) => {
+    await page.goto("/w/metropolis/artifacts");
+    await expect(page.getByTestId("open-items")).toContainText("故事地圖還是草案");
+    const { files } = await downloadExport(page);
+    expect(files["backlog.md"]).toContain("**故事地圖還是草案**");
+    expect(files["backlog.md"]).not.toContain("由上到下是建議的實作順序");
+    expect(files["summary.md"]).toContain("結果還沒決定");
+    expect(files["trace.csv"]).toContain("結果未定");
+  });
+
+  test("a single file can be downloaded on its own", async ({ page }) => {
+    await page.getByTestId("artifact-file").filter({ hasText: "backlog.csv" }).click();
+    const pending = page.waitForEvent("download");
+    await page.getByRole("button", { name: "只下載這一份" }).click();
+    expect((await pending).suggestedFilename()).toBe("backlog.csv");
+  });
+
+  test("things the expert has not decided are listed before export", async ({ page }) => {
+    await page.goto("/w/alphorn/examples?story=US-calc");
+    await page.getByRole("button", { name: "請主持人提議" }).click();
+    await page.goto("/w/alphorn/artifacts");
+    await expect(page.getByTestId("open-items")).toContainText("主持人暫記");
+    await expect(page.getByTestId("artifact-preview")).toContainText("主持人暫記");
+  });
+
+  test("a linked requirement passage travels into the exported Gherkin, backlog, and trace", async ({ page }) => {
+    await page.goto("/w/alphorn/sources");
+    await page.getByLabel("上傳需求資料").setInputFiles({
+      name: "租車需求.md",
+      mimeType: "text/markdown",
+      buffer: readFileSync(path.join(__dirname, "fixtures", "rental-requirements.md")),
+    });
+    const monthly = page.getByTestId("passage").filter({ has: page.getByTestId("passage-text").filter({ hasText: "算出合約的月付" }) });
+    await monthly.getByRole("button", { name: "對應這一句" }).click();
+    await expect(monthly).toHaveAttribute("data-state", "linked");
+
+    await page.goto("/w/alphorn/artifacts");
+    const { files } = await downloadExport(page);
+    const label = "租車需求.md › 租車報價 › 算月付 · 第 12 行";
+    expect(files["features/alphorn.feature"]).toContain(`# 需求來源：${label}`);
+    expect(files["features/alphorn.feature"]).toContain("@source:");
+    expect(files["backlog.md"]).toContain(label);
+    expect(files["trace.csv"]).toContain(label);
+  });
+});

@@ -77,6 +77,8 @@ The host can run without an API key. Two seeded workshops, a cinema and a car le
 
 **Trace.** Requirement passages, sentences, stories, rules, examples, and scenarios link both ways.
 
+**Artifacts.** At the end of the workshop, one click downloads a zip: a one-page summary, a backlog in release order (Markdown and CSV), the glossary of the domain's own words, the Gherkin feature file, and a trace index. Every item names the sentences, and any linked requirement passages, it comes from. Every item carries a status; only 已確認 and 已同意 mean the expert agreed. Anything not yet decided (a draft map, open stories, examples without a result, host proposals, unreviewed passages) is listed before export and in the summary.
+
 <img src="docs/screenshots/06-trace.png" alt="Trace view from a sentence to an example" width="720" />
 
 Voice input and three writing helpers (deepen, plain language, what to say next) live in the facilitation composer. Without a microphone or a transcription model, voice inserts a clearly labeled demo transcript.
@@ -138,6 +140,7 @@ features/             one folder per feature: domain, application, infrastructur
   scenarios/          scenarios and Gherkin
   traceability/       trace graph and screen
   requirement-sources/ uploaded md and pptx, passages, links to sentences
+  artifacts/          summary, backlog, glossary, Gherkin, trace index, zip export
   facilitation/       phases, skills, proposals, demo host, live facilitator, voice
 shared/               kernel types, UI primitives, AI provider config
 e2e/                  Playwright end-to-end tests

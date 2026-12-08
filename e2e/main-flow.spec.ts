@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { openView, runDemoFacilitation } from "./support/workshop";
+import { downloadExport, openView, runDemoFacilitation } from "./support/workshop";
 
 /**
  * The whole product path in demo mode:
- * facilitate → story map → example mapping → scenario → trace back to the sentence.
+ * facilitate → story map → example mapping → scenario → trace back to the sentence → export.
  */
 test("a facilitator walks from the story to a traceable scenario", async ({ page }) => {
   await page.goto("/");
@@ -66,5 +66,16 @@ test("a facilitator walks from the story to a traceable scenario", async ({ page
     await expect(
       page.locator("[data-testid='trace-node'][data-kind='scenario'][data-state='related']").filter({ hasText: "中型車合約的月付" }),
     ).toHaveCount(1);
+  });
+
+  await test.step("export: one click hands over every artifact, each traceable", async () => {
+    await openView(page, "成果");
+    const { fileName, files } = await downloadExport(page);
+    expect(fileName).toMatch(/^talespec-alphorn-\d{8}\.zip$/);
+    expect(Object.keys(files).sort()).toEqual(
+      ["backlog.csv", "backlog.md", "features/alphorn.feature", "glossary.md", "summary.md", "trace.csv"].sort(),
+    );
+    expect(files["features/alphorn.feature"]).toContain("@A6-2");
+    expect(files["trace.csv"]).toContain("SC-midsize");
   });
 });

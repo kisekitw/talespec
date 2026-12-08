@@ -1,8 +1,9 @@
 "use client";
 
 import { ScreenTip } from "@/features/workshop/ui/ScreenTip";
-import { featureFile, junitSketch, scenarioToGherkin } from "@/features/scenarios/domain/gherkin";
+import { junitSketch, scenarioToGherkin } from "@/features/scenarios/domain/gherkin";
 import { sentenceCaption } from "@/features/domain-story/domain/hierarchy";
+import { buildFeatureFile } from "@/features/artifacts/domain/documents";
 import { passagesBehind } from "@/features/requirement-sources/domain/review";
 import type { Workshop } from "@/features/workshop/domain/workshop";
 import Link from "next/link";
@@ -21,7 +22,8 @@ export function ScenarioScreen({ workshop }: { workshop: Workshop }) {
   const gherkin = scenarioToGherkin(workshop.title, scenario, "zh", sources);
   const english = scenarioToGherkin(workshop.titleEn, scenario, "en", sources);
   const junit = junitSketch(scenario);
-  const file = featureFile(workshop.title, workshop.scenarios, (item) => passagesBehind(workshop, item.sentenceIds));
+  // Same file as the export on the 成果 screen: sources and status per scenario.
+  const file = buildFeatureFile(workshop).content;
 
   return (
     <div data-testid="scenario-screen" className="space-y-4">

@@ -1,5 +1,7 @@
 "use client";
 
+import { createZipArchive } from "@/features/artifacts/infrastructure/zip-archive";
+import { ArtifactServicesProvider } from "@/features/artifacts/ui/artifact-services";
 import { createHttpFacilitatorGateway } from "@/features/facilitation/infrastructure/http-facilitator-gateway";
 import { createHttpSpeechToText } from "@/features/facilitation/infrastructure/http-speech-to-text";
 import { FacilitationServicesProvider } from "@/features/facilitation/ui/facilitation-services";
@@ -15,6 +17,8 @@ import { WorkshopProvider } from "@/features/workshop/ui/workshop-context";
 const gateway = createHttpFacilitatorGateway();
 const speechToText = createHttpSpeechToText();
 const openBrowserStore = () => createBrowserWorkshopStore(window.localStorage);
+const archive = createZipArchive();
+const clock = () => new Date();
 const openPreferences = () => createBrowserUiPreferences(window.localStorage);
 const importer = createSourceImporter({
   slides: pptxSlideReader,
@@ -27,7 +31,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <FacilitationServicesProvider gateway={gateway} speechToText={speechToText}>
       <SourceImporterProvider importer={importer}>
         <UiPreferencesProvider createStore={openPreferences}>
-          <WorkshopProvider createStore={openBrowserStore}>{children}</WorkshopProvider>
+          <ArtifactServicesProvider archive={archive} now={clock}>
+            <WorkshopProvider createStore={openBrowserStore}>{children}</WorkshopProvider>
+          </ArtifactServicesProvider>
         </UiPreferencesProvider>
       </SourceImporterProvider>
     </FacilitationServicesProvider>

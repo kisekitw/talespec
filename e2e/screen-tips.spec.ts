@@ -45,7 +45,7 @@ test.describe("screen tips", () => {
   });
 
   test("every workshop screen has a tip", async ({ page }) => {
-    for (const view of ["sources", "facilitate", "replay", "map", "examples", "scenarios", "trace"]) {
+    for (const view of ["sources", "facilitate", "replay", "map", "examples", "scenarios", "trace", "artifacts"]) {
       await page.goto(`/w/alphorn/${view}`);
       await expect(page.getByTestId("screen-tip"), view).toHaveCount(1);
     }

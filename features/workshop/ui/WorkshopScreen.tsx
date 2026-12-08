@@ -2,6 +2,7 @@
 
 import { Chrome } from "@/features/workshop/ui/Chrome";
 import { ExampleScreen } from "@/features/example-mapping/ui/ExampleScreen";
+import { ArtifactsScreen } from "@/features/artifacts/ui/ArtifactsScreen";
 import { FacilitateScreen } from "@/features/facilitation/ui/FacilitateScreen";
 import { SourcesScreen } from "@/features/requirement-sources/ui/SourcesScreen";
 import { MapScreen } from "@/features/story-map/ui/MapScreen";
@@ -18,6 +19,7 @@ const views = {
   examples: ExampleScreen,
   scenarios: ScenarioScreen,
   trace: TraceScreen,
+  artifacts: ArtifactsScreen,
 } as const;
 
 export function WorkshopScreen({ workshopId, view }: { workshopId: string; view: string }) {

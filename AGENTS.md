@@ -14,6 +14,7 @@ The sentence table is the source of truth. Everything else is derived from it an
 
 - The facilitator never writes facts the expert did not say. Anything inferred is a **proposal** and needs the expert's acceptance before it is drawn or stored.
 - Uploaded requirement material is a clue, not a fact. A passage is linked to a sentence only when the expert accepts the link.
+- Every exported artifact item names the sentences it comes from (`features/artifacts/domain/documents.test.ts` checks this for every demo workshop). Each item carries a status from `features/artifacts/domain/status.ts`; only 已確認 and 已同意 count as agreed, and undecided items are listed as such, never exported as agreed.
 - Every sentence a model proposes passes the grammar check (`features/domain-story/domain/grammar.ts`) before it reaches the picture.
 - Demo mode (`AI_PROVIDER=demo`, the default) works with no API key. Never make a feature depend on a live model without a demo path.
 - The UI language is Traditional Chinese (zh-TW).
@@ -51,7 +52,7 @@ shared/
 e2e/                         Playwright specs
 ```
 
-Features: `workshop` (the aggregate root, sample workshops, storage, shell), `domain-story` (stories, sentences, drafting, grammar, refinement, pictogram, replay), `story-map`, `example-mapping`, `scenarios`, `traceability`, `requirement-sources` (uploaded Markdown and PowerPoint, passages, links to sentences), `facilitation` (phases, skills, proposals, demo host, live facilitator, voice).
+Features: `workshop` (the aggregate root, sample workshops, storage, shell), `domain-story` (stories, sentences, drafting, grammar, refinement, pictogram, replay), `story-map`, `example-mapping`, `scenarios`, `traceability`, `requirement-sources` (uploaded Markdown and PowerPoint, passages, links to sentences), `artifacts` (summary, backlog, glossary, Gherkin, trace index, zip export), `facilitation` (phases, skills, proposals, demo host, live facilitator, voice).
 
 Dependencies point inward only:
 
@@ -66,7 +67,7 @@ Dependencies point inward only:
 
 How I/O is wired:
 
-- The application layer declares a port; infrastructure implements it; `app/` picks the implementation. The full list is in [ADR 0001](docs/adr/0001-feature-driven-clean-architecture.md): `WorkshopStore`, `UiPreferenceStore`, `FacilitatorGateway`, `SpeechToText`, `SourceImporter` (with its `SlideReader`) on the client; `SkillSource`, `FacilitatorModel`, `WritingModel`, `Transcriber` on the server.
+- The application layer declares a port; infrastructure implements it; `app/` picks the implementation. The full list is in [ADR 0001](docs/adr/0001-feature-driven-clean-architecture.md): `WorkshopStore`, `UiPreferenceStore`, `FacilitatorGateway`, `SpeechToText`, `SourceImporter` (with its `SlideReader`), `ArtifactArchive` on the client; `SkillSource`, `FacilitatorModel`, `WritingModel`, `Transcriber` on the server.
 - Client adapters are injected through React providers in `app/providers.tsx`. Server adapters are wired in the route handlers under `app/api/`.
 - A new external dependency gets a port in `application` and an adapter in `infrastructure`. Do not call `fetch`, storage, or a model SDK from `domain`, `application`, or `ui`.
 - Device input (microphone, `MediaRecorder`, speech recognition) and page APIs (scrolling, downloads) are part of the UI and may stay there.
