@@ -9,6 +9,8 @@ export function PhaseBar({ phase }: { phase: FacilitationPhase }) {
         return (
           <li
             key={item.id}
+            aria-current={state === "current" ? "step" : undefined}
+            data-state={state}
             className={`rounded-md border px-2 py-1.5 text-xs ${
               state === "current"
                 ? "border-[#1570EF] bg-blue-50 text-[#175CD3]"

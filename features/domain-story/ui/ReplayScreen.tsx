@@ -1,5 +1,6 @@
 "use client";
 
+import { ScreenTip } from "@/features/workshop/ui/ScreenTip";
 import { Pictogram } from "@/features/domain-story/ui/Pictogram";
 import { StoryNavigator } from "@/features/domain-story/ui/StoryNavigator";
 import { linksFrom } from "@/features/domain-story/domain/hierarchy";
@@ -75,9 +76,9 @@ export function ReplayScreen({ workshop }: { workshop: Workshop }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-semibold text-4xl">重述</h1>
-          <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">
-            從頭再說一次，一句一句給領域專家看。問的只有：這樣對嗎？
-          </p>
+          <div className="mt-1">
+            <ScreenTip id="replay" summary="一句一句念給領域專家聽，只問一件事：這樣對嗎？" />
+          </div>
         </div>
         <div className="flex flex-wrap gap-2">
           {workshop.stories.map((item) => (

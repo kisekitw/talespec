@@ -1,5 +1,6 @@
 "use client";
 
+import { ScreenTip } from "@/features/workshop/ui/ScreenTip";
 import { IMPORT_PROBLEM_COPY, SourceImportError } from "@/features/requirement-sources/application/import-source";
 import {
   dismissPassage,
@@ -72,9 +73,13 @@ export function SourcesScreen({ workshop }: { workshop: Workshop }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold">需求資料</h1>
-          <p className="mt-1 max-w-2xl text-sm text-slate-600">
-            上傳你們已經有的需求文件。主持人會猜每一段在講哪一句，你確認了才會連起來。
-          </p>
+          <div className="mt-1">
+            <ScreenTip
+              id="sources"
+              summary="上傳你們已經有的需求文件。主持人會猜每一段在講哪一句，你確認了才會連起來。"
+              more="收 Markdown（.md）和 PowerPoint（.pptx）。文件裡的內容只是線索，要問過領域專家才算數。"
+            />
+          </div>
         </div>
         <label
           className={`inline-flex h-9 cursor-pointer items-center rounded-md bg-[#1570EF] px-3 text-sm font-medium text-white hover:bg-[#175CD3] focus-within:ring-2 focus-within:ring-[#1570EF] focus-within:ring-offset-2 ${busy ? "pointer-events-none opacity-50" : ""}`}

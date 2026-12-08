@@ -67,7 +67,7 @@ The host can run without an API key. Two seeded workshops, a cinema and a car le
 
 <img src="docs/screenshots/03-story-map.png" alt="Story map with a backbone and three release lines" width="720" />
 
-**Example mapping.** Only decision-point stories. One at a time, about 25 minutes. Yellow story, blue rules, green examples, red questions. Notes can be edited, moved, and undone.
+**Example mapping.** Only decision-point stories. One at a time, about 25 minutes. Yellow story, blue rules, green examples, red questions. Notes can be edited, moved, and undone. Rules start collapsed with their example count, so a big board still fits on one screen; past five rules the facilitator proposes how to split the story, and the proposal can be kept as a red question.
 
 <img src="docs/screenshots/04-example-mapping.png" alt="Example mapping board" width="720" />
 
@@ -80,6 +80,8 @@ The host can run without an API key. Two seeded workshops, a cinema and a car le
 <img src="docs/screenshots/06-trace.png" alt="Trace view from a sentence to an example" width="720" />
 
 Voice input and three writing helpers (deepen, plain language, what to say next) live in the facilitation composer. Without a microphone or a transcription model, voice inserts a clearly labeled demo transcript.
+
+Every screen opens with one line of guidance that can say more or be put away; on the facilitation screen it follows the current phase.
 
 ## Quick Start
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { ScreenTip } from "@/features/workshop/ui/ScreenTip";
 import { parentLink, sentenceCaption } from "@/features/domain-story/domain/hierarchy";
 import { planWorkshop, type Slice } from "@/features/story-map/domain/plan";
 import { antiPatternHints, draftStories, splitCandidates } from "@/features/story-map/application/map-facilitation";
@@ -19,9 +20,16 @@ export function MapScreen({ workshop }: { workshop: Workshop }) {
     <div data-testid="map-screen" className="space-y-5">
       <div>
         <h1 className="font-semibold text-4xl">故事地圖</h1>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-          {workshop.map.persona}想要的是：{workshop.map.goal}。骨幹從左到右，下面的故事由上到下。三條橫線是步行骨架、第二次釋出、第三次釋出。
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-700">
+          {workshop.map.persona}想要的是：{workshop.map.goal}。
         </p>
+        <div className="mt-1">
+          <ScreenTip
+            id="map"
+            summary="骨幹從左到右，故事由上到下；三條橫線是步行骨架、第二次釋出、第三次釋出。"
+            more={`${hints.standing}步行骨架穿過每一個活動，每個活動正好一則最薄的故事，一筆交易可以走完；較厚的放到第二次、第三次釋出。`}
+          />
+        </div>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">{workshop.map.statusNote}</p>
       </div>
       <section className="rounded-lg border border-slate-200 bg-white p-4 text-sm" data-testid="story-levels">
@@ -50,7 +58,6 @@ export function MapScreen({ workshop }: { workshop: Workshop }) {
           <Legend swatch="bg-[#f8d5df]" label="活動" />
           <Legend swatch="bg-[#fde98a]" label="故事" />
         </div>
-        <p className="mb-3 text-sm text-slate-600" data-testid="map-antipattern">{hints.standing}</p>
         {hints.warnings.map((warning) => (
           <p key={warning} className="mb-2 text-sm text-amber-800">{warning}</p>
         ))}
@@ -97,7 +104,6 @@ export function MapScreen({ workshop }: { workshop: Workshop }) {
       ) : null}
       <section className="rounded-lg border border-slate-200 bg-white p-4">
         <h2 className="font-semibold text-2xl">切片</h2>
-        <p className="mt-1 text-sm text-slate-600">步行骨架穿過每一個活動，每個活動正好一則最薄的故事，一筆交易可以走完。較厚的放到第二次、第三次釋出。</p>
         <h3 className="mt-4 font-medium">最上面那則的草稿</h3>
         <ul className="mt-2 space-y-1 text-sm">
           {drafts.map((story) => (

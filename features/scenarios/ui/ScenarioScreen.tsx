@@ -1,5 +1,6 @@
 "use client";
 
+import { ScreenTip } from "@/features/workshop/ui/ScreenTip";
 import { featureFile, junitSketch, scenarioToGherkin } from "@/features/scenarios/domain/gherkin";
 import { sentenceCaption } from "@/features/domain-story/domain/hierarchy";
 import { passagesBehind } from "@/features/requirement-sources/domain/review";
@@ -26,9 +27,13 @@ export function ScenarioScreen({ workshop }: { workshop: Workshop }) {
     <div data-testid="scenario-screen" className="space-y-4">
       <div>
         <h1 className="font-semibold text-4xl">給業務看的情境</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-          先看具體的一筆，例如一台什麼車、多少錢、租多久、每月多少。給開發的寫法收在後面。每一則都標著它從哪幾句來。
-        </p>
+        <div className="mt-2">
+          <ScreenTip
+            id="scenarios"
+            summary="先看具體的一筆，給開發的寫法收在後面。"
+            more="例如一台什麼車、多少錢、租多久、每月多少。每一則都標著它從哪幾句、哪份需求資料來。"
+          />
+        </div>
       </div>
       <div className="flex flex-wrap gap-2">
         {workshop.scenarios.map((item) => (

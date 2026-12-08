@@ -7,7 +7,9 @@ test.describe("story map", () => {
     await expect(map).toContainText("步行骨架");
     await expect(map).toContainText("第二次釋出");
     await expect(map).toContainText("第三次釋出");
-    await expect(map).toContainText("這不是甘特圖");
+    await expect(map.getByTestId("screen-tip")).not.toContainText("這不是甘特圖");
+    await map.getByRole("button", { name: "多說一點" }).click();
+    await expect(map.getByTestId("screen-tip")).toContainText("這不是甘特圖");
   });
 
   test("a map built from the story is marked as a draft", async ({ page }) => {

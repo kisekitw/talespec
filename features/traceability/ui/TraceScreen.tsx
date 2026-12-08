@@ -1,5 +1,6 @@
 "use client";
 
+import { ScreenTip } from "@/features/workshop/ui/ScreenTip";
 import { buildTrace, connectedIds, type TraceKind } from "@/features/traceability/domain/trace";
 import type { Workshop } from "@/features/workshop/domain/workshop";
 import Link from "next/link";
@@ -50,9 +51,9 @@ export function TraceScreen({ workshop }: { workshop: Workshop }) {
     <div data-testid="trace-screen" className="space-y-4">
       <div>
         <h1 className="font-semibold text-4xl">追溯</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-          點任何一張卡片，相關的句子、故事、規則、例子和情境會一起亮起來。兩邊都能點回去。
-        </p>
+        <div className="mt-2">
+          <ScreenTip id="trace" summary="點任何一張卡片，和它相關的會一起亮起來；兩邊都能點回去。" />
+        </div>
       </div>
       <div className={`grid gap-3 ${graph.nodes.some((node) => node.kind === "source") ? "lg:grid-cols-6" : "lg:grid-cols-5"}`}>
         {order.filter((kind) => kind !== "source" || graph.nodes.some((node) => node.kind === "source")).map((kind) => (

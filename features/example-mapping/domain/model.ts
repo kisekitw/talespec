@@ -41,4 +41,6 @@ export type ExampleMap = {
   rules: EmRule[];
   examples: ExampleCard[];
   questions: EmQuestion[];
+  /** What the expert decided about the facilitator's split proposal, and at how many kept rules. */
+  splitDecision?: { choice: "asked" | "declined"; atRules: number };
 };

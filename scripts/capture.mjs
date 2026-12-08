@@ -99,6 +99,7 @@ await page.setViewportSize({ width: 1440, height: 900 });
 
 await page.goto(`${base}/w/alphorn/examples?story=US-calc`, { waitUntil: "networkidle" });
 await page.getByRole("button", { name: "開始這一輪" }).click();
+await page.locator("[data-testid='rule-card'] button[aria-expanded]").first().click();
 const exampleTitle = await page.locator("[aria-label='例子標題']").first().inputValue();
 const exampleProse = await page.locator("[aria-label='例子內容']").first().inputValue();
 if (!exampleTitle.includes("中型車") || !exampleProse.includes("897.80")) {

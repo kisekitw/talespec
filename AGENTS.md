@@ -17,6 +17,7 @@ The sentence table is the source of truth. Everything else is derived from it an
 - Every sentence a model proposes passes the grammar check (`features/domain-story/domain/grammar.ts`) before it reaches the picture.
 - Demo mode (`AI_PROVIDER=demo`, the default) works with no API key. Never make a feature depend on a live model without a demo path.
 - The UI language is Traditional Chinese (zh-TW).
+- Screens stay quiet: guidance goes in the screen's `ScreenTip` (one line, more on request, can be put away), not in paragraphs of explanation. Facilitation phase tips live with the phases in `features/facilitation/domain/phase.ts`.
 
 ## Commands
 
@@ -65,7 +66,7 @@ Dependencies point inward only:
 
 How I/O is wired:
 
-- The application layer declares a port; infrastructure implements it; `app/` picks the implementation. The full list is in [ADR 0001](docs/adr/0001-feature-driven-clean-architecture.md): `WorkshopStore`, `FacilitatorGateway`, `SpeechToText`, `SourceImporter` (with its `SlideReader`) on the client; `SkillSource`, `FacilitatorModel`, `WritingModel`, `Transcriber` on the server.
+- The application layer declares a port; infrastructure implements it; `app/` picks the implementation. The full list is in [ADR 0001](docs/adr/0001-feature-driven-clean-architecture.md): `WorkshopStore`, `UiPreferenceStore`, `FacilitatorGateway`, `SpeechToText`, `SourceImporter` (with its `SlideReader`) on the client; `SkillSource`, `FacilitatorModel`, `WritingModel`, `Transcriber` on the server.
 - Client adapters are injected through React providers in `app/providers.tsx`. Server adapters are wired in the route handlers under `app/api/`.
 - A new external dependency gets a port in `application` and an adapter in `infrastructure`. Do not call `fetch`, storage, or a model SDK from `domain`, `application`, or `ui`.
 - Device input (microphone, `MediaRecorder`, speech recognition) and page APIs (scrolling, downloads) are part of the UI and may stay there.

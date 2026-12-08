@@ -1,5 +1,6 @@
 "use client";
 
+import { ScreenTip } from "@/features/workshop/ui/ScreenTip";
 import { PhaseBar } from "@/features/facilitation/ui/PhaseBar";
 import { Pictogram } from "@/features/domain-story/ui/Pictogram";
 import { StoryNavigator } from "@/features/domain-story/ui/StoryNavigator";
@@ -11,7 +12,7 @@ import { appendDraftSentence } from "@/features/domain-story/domain/drafting";
 import { facilitatorContext } from "@/features/requirement-sources/domain/review";
 import { toSentenceDraft } from "@/features/facilitation/domain/proposal";
 import { blankStory, guideOpening, guideReply } from "@/features/facilitation/application/demo-host";
-import type { FacilitationPhase, Suggestion } from "@/features/facilitation/domain/phase";
+import { FACILITATION_PHASES, type FacilitationPhase, type Suggestion } from "@/features/facilitation/domain/phase";
 import {
   helpPhrase,
   plainLanguage,
@@ -180,18 +181,22 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
     }
   }
 
+  const shownPhase: FacilitationPhase = guiding ? phase : "map";
+
   return (
     <div data-testid="facilitate-screen" className="space-y-4">
-      <PhaseBar phase={guiding ? phase : "map"} />
+      <PhaseBar phase={shownPhase} />
+      <ScreenTip
+        id="facilitate"
+        summary={FACILITATION_PHASES.find((item) => item.id === shownPhase)?.tip ?? FACILITATION_PHASES[0]!.tip}
+        more="領域專家用自己的話講。主持人只問工作坊裡該問的問題，並把句子畫上去。不確定的事先標成假設，規則留到實例對照。"
+      />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(300px,380px)_1fr]">
-      <section className="flex h-[calc(100vh-7.5rem)] flex-col rounded-lg border border-slate-200 bg-white p-4">
+      <section className="flex h-[calc(100vh-12rem)] flex-col rounded-lg border border-slate-200 bg-white p-4">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <h1 className="font-semibold text-3xl">引導</h1>
           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-[#6a4b2b]">主持人兼建模</span>
         </div>
-        <p className="mb-3 text-sm leading-6 text-slate-600">
-          領域專家用自己的話講。主持人只問工作坊裡該問的問題，並把句子畫上去。不確定的事先標成假設，規則留到實例對照。
-        </p>
         <div className="mb-3 flex flex-wrap gap-2">
           <button type="button" onClick={startGuide} className="rounded-full bg-[#1570EF] px-3 py-1.5 text-sm text-white">
             從頭示範引導
@@ -327,7 +332,7 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
           </button>
         </form>
       </section>
-      <section className="space-y-3 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7.5rem)] lg:overflow-auto">
+      <section className="space-y-3 lg:sticky lg:top-24 lg:max-h-[calc(100vh-12rem)] lg:overflow-auto">
         <div className="flex flex-wrap gap-2">
           {workshop.stories.map((story) => (
             <button

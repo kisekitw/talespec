@@ -17,6 +17,7 @@ Talespec started with code grouped by kind (`lib/domain`, `lib/ai`, `components`
    | Port | Adapter | Wired in |
    | --- | --- | --- |
    | `WorkshopStore` | browser local storage | `app/providers.tsx` |
+   | `UiPreferenceStore` | browser local storage (hidden tips) | `app/providers.tsx` |
    | `FacilitatorGateway` | HTTP to `/api/ai-status`, `/api/facilitate` | `app/providers.tsx` |
    | `SpeechToText` | HTTP to `/api/transcribe` | `app/providers.tsx` |
    | `SourceImporter` with `SlideReader` | `.pptx` reader (fflate, in the browser) | `app/providers.tsx` |

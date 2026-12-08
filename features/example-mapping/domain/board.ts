@@ -18,12 +18,23 @@ export type BoardAction =
   | { type: "question-to-rule"; id: string; ruleId: string }
   | { type: "agree-example"; id: string; agreed: boolean }
   | { type: "accept"; id: string }
-  | { type: "reject"; id: string };
+  | { type: "reject"; id: string }
+  /** The expert keeps the split proposal as a red question, in one undoable step. */
+  | { type: "ask-split"; question: EmQuestion; atRules: number }
+  | { type: "decline-split"; atRules: number };
 
 export function applyBoard(map: ExampleMap, action: BoardAction): ExampleMap {
   switch (action.type) {
     case "edit-story":
       return { ...map, story: action.story, storyDetail: action.storyDetail };
+    case "ask-split":
+      return {
+        ...map,
+        questions: [...map.questions, action.question],
+        splitDecision: { choice: "asked", atRules: action.atRules },
+      };
+    case "decline-split":
+      return { ...map, splitDecision: { choice: "declined", atRules: action.atRules } };
     case "add-rule":
       return { ...map, rules: [...map.rules, action.rule] };
     case "edit-rule":
@@ -102,10 +113,17 @@ export function pushBoard(history: BoardHistory, action: BoardAction): BoardHist
   return { past: [...history.past, history.present], present: applyBoard(history.present, action) };
 }
 
+/**
+ * Steps back to the last board that differs from the present one. Snapshots
+ * equal to the present (taken when a note was focused but not changed) are
+ * dropped, so one undo always undoes one visible change.
+ */
 export function undoBoard(history: BoardHistory): BoardHistory {
-  const previous = history.past.at(-1);
-  if (!previous) return history;
-  return { past: history.past.slice(0, -1), present: previous };
+  const past = [...history.past];
+  while (past.length && past.at(-1) === history.present) past.pop();
+  const previous = past.pop();
+  if (!previous) return { past, present: history.present };
+  return { past, present: previous };
 }
 
 /** A facilitator suggestion stays visually distinct until a person accepts it. */

@@ -24,6 +24,19 @@ describe("example mapping board", () => {
     expect(undone.present.questions.some((question) => question.id === "Q-existing")).toBe(true);
   });
 
+  it("undo skips snapshots of the present board, so one undo undoes one change", () => {
+    const added = applyBoard(map, { type: "add-rule", rule: { id: "r-new", text: "新規則" } });
+    // Adding pushed the old board; focusing the new note pushed the present one again.
+    const undone = undoBoard({ past: [map, added], present: added });
+    expect(undone.present).toBe(map);
+    expect(undone.past).toEqual([]);
+  });
+
+  it("undo with nothing to step back to leaves the board alone", () => {
+    expect(undoBoard({ past: [map], present: map }).present).toBe(map);
+    expect(undoBoard({ past: [], present: map }).present).toBe(map);
+  });
+
   it("keeps an agent proposal distinct until it is accepted or rejected", () => {
     const proposed = applyBoard(map, proposeNote(map, "agent-1"));
     expect(proposed.questions.find((question) => question.id === "agent-1")?.proposed).toBe(true);

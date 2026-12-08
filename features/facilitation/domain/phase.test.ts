@@ -13,6 +13,15 @@ describe("facilitation phases", () => {
     ]);
   });
 
+  it("gives every phase a tip short enough for one line in the facilitation column", () => {
+    for (const phase of FACILITATION_PHASES) {
+      expect(phase.tip.length).toBeGreaterThan(0);
+      expect(phase.tip).not.toContain("\n");
+      // About 24 CJK characters fit beside the picture at 1280 px.
+      expect(phase.tip.length, phase.id).toBeLessThanOrEqual(22);
+    }
+  });
+
   it("recognises phase ids only", () => {
     expect(isFacilitationPhase("map")).toBe(true);
     expect(isFacilitationPhase("later")).toBe(false);

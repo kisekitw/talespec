@@ -1,5 +1,6 @@
 "use client";
 
+import { ScreenTip } from "@/features/workshop/ui/ScreenTip";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { useWorkshops } from "@/features/workshop/ui/workshop-context";
@@ -10,11 +11,13 @@ import {
   undoBoard,
   type BoardAction,
 } from "@/features/example-mapping/domain/board";
+import { keptRules, proposeSplit, ruleNumbers } from "@/features/example-mapping/domain/board-health";
 import { sentenceCaption } from "@/features/domain-story/domain/hierarchy";
 import { emCandidateStories } from "@/features/story-map/domain/plan";
 import type { ExampleMap } from "@/features/example-mapping/domain/model";
 import type { Workshop } from "@/features/workshop/domain/workshop";
 import { useSearchParams } from "next/navigation";
+import { ChevronRight } from "lucide-react";
 import { useEffect, useState, type DragEvent } from "react";
 
 const MINUTES = 25;
@@ -30,6 +33,8 @@ export function ExampleScreen({ workshop }: { workshop: Workshop }) {
   const [histories, setHistories] = useState<Record<string, ExampleMap[]>>({});
   const [seconds, setSeconds] = useState(MINUTES * 60);
   const [running, setRunning] = useState(false);
+  const [openRules, setOpenRules] = useState<string[]>([]);
+  const [focusRule, setFocusRule] = useState<string | null>(null);
 
   useEffect(() => {
     if (!running) return;
@@ -44,6 +49,9 @@ export function ExampleScreen({ workshop }: { workshop: Workshop }) {
   const others = workshop.map.backbones
     .flatMap((backbone) => backbone.steps.flatMap((step) => step.stories))
     .filter((story) => !story.emCandidate);
+  const split = proposeSplit(map);
+  const numbers = ruleNumbers(map);
+  const canUndo = (histories[map.id] ?? []).some((board) => board !== map);
   const clock = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 
   function apply(action: BoardAction) {
@@ -60,8 +68,8 @@ export function ExampleScreen({ workshop }: { workshop: Workshop }) {
   function undo() {
     const history = { past: histories[map.id] ?? [], present: map };
     const undone = undoBoard(history);
-    if (undone.present === map) return;
     setHistories((current) => ({ ...current, [map.id]: undone.past }));
+    if (undone.present === map) return;
     updateWorkshop(workshop.id, (item) => ({
       ...item,
       exampleMaps: item.exampleMaps.map((board) => (board.id === map.id ? undone.present : board)),
@@ -94,7 +102,13 @@ export function ExampleScreen({ workshop }: { workshop: Workshop }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold">實例對照</h1>
-          <p className="mt-1 max-w-2xl text-sm text-slate-600">一次一則故事，大約 25 分鐘。便利貼可以改、刪、拖。句子是自動對上的，不能在這裡改。</p>
+          <div className="mt-1">
+            <ScreenTip
+              id="examples"
+              summary="一次一則故事，大約 25 分鐘。"
+              more="黃色是故事、藍色是規則、綠色是例子、紅色是還沒有答案的問題。便利貼可以改、刪、拖；句子是自動對上的，不能在這裡改。規則太多時，通常代表故事太大。"
+            />
+          </div>
         </div>
         <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
           <p data-testid="em-clock" className="text-2xl font-semibold tabular-nums">{clock}</p>
@@ -111,8 +125,20 @@ export function ExampleScreen({ workshop }: { workshop: Workshop }) {
         ))}
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" variant="outline" onClick={undo} disabled={(histories[map.id] ?? []).length === 0}>復原</Button>
-        <Button type="button" size="sm" variant="outline" onClick={() => commit({ type: "add-rule", rule: { id: `rule-${Date.now()}`, text: "新規則" } })}>新增規則</Button>
+        <Button type="button" size="sm" variant="outline" onClick={undo} disabled={!canUndo}>復原</Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            const id = `rule-${Date.now()}`;
+            commit({ type: "add-rule", rule: { id, text: "新規則" } });
+            setOpenRules((current) => [...current, id]);
+            setFocusRule(id);
+          }}
+        >
+          新增規則
+        </Button>
         <Button type="button" size="sm" variant="outline" onClick={() => commit({ type: "add-question", question: { id: `q-${Date.now()}`, text: "還沒有答案的問題", tag: "OPEN" } })}>新增問題</Button>
         <Button type="button" size="sm" variant="secondary" onClick={() => commit(proposeNote(map, `agent-${Date.now()}`))}>請主持人提議</Button>
       </div>
@@ -126,27 +152,107 @@ export function ExampleScreen({ workshop }: { workshop: Workshop }) {
             ))}
           </div>
         </article>
-        <div className="mt-4 grid gap-3 lg:grid-cols-2">
-          {map.rules.map((rule) => (
+        {split ? (
+          <div role="status" data-testid="split-proposal" className="mt-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <p>
+              <span className="font-medium">主持人提議：</span>
+              {split.question}
+            </p>
+            <p className="mt-1 text-xs text-amber-800">規則一多，通常代表故事太大。可以先記成紅色問題，之後和產品負責人一起決定。</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button
+                type="button"
+                size="sm"
+                onClick={() =>
+                  commit({
+                    type: "ask-split",
+                    question: { id: `q-split-${Date.now()}`, text: split.question, tag: "OPEN" },
+                    atRules: keptRules(map).length,
+                  })
+                }
+              >
+                記成問題
+              </Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => commit({ type: "decline-split", atRules: keptRules(map).length })}>
+                先不拆
+              </Button>
+            </div>
+          </div>
+        ) : null}
+        <div className="mt-4 flex items-center justify-between gap-2">
+          <h2 className="text-sm font-medium text-slate-700">規則 {map.rules.length} 條</h2>
+          <div className="flex gap-1">
+            <Button type="button" size="sm" variant="ghost" onClick={() => setOpenRules(map.rules.map((rule) => rule.id))}>
+              全部展開
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setOpenRules([])}>
+              全部收起
+            </Button>
+          </div>
+        </div>
+        <div className="mt-2 grid items-start gap-2 lg:grid-cols-2">
+          {map.rules.map((rule) => {
+            const examples = map.examples.filter((example) => example.ruleId === rule.id);
+            const open = openRules.includes(rule.id) || Boolean(rule.proposed);
+            const bodyId = `rule-body-${rule.id}`;
+            const number = numbers.get(rule.id);
+            return (
             <section
               key={rule.id}
-              className={`rounded-md border p-3 ${rule.proposed ? "border-dashed border-blue-400 bg-blue-50" : "border-blue-200 bg-blue-100"}`}
+              data-testid="rule-card"
+              data-state={open ? "open" : "closed"}
+              aria-label={number ? `規則 ${number}` : "主持人提議的規則"}
+              className={`rounded-md border ${rule.proposed ? "border-dashed border-blue-400 bg-blue-50" : "border-blue-200 bg-blue-100"}`}
               onDragOver={(event) => event.preventDefault()}
               onDrop={(event) => onDropRule(rule.id, event)}
             >
-              <div className="flex items-start gap-2" draggable onDragStart={(event) => event.dataTransfer.setData("application/x-note", JSON.stringify({ kind: "rule", id: rule.id }))}>
-                <textarea className="min-h-16 flex-1 bg-transparent text-sm" aria-label="規則" value={rule.text} onFocus={snapshot} onChange={(event) => apply({ type: "edit-rule", id: rule.id, text: event.target.value })} />
+              {rule.proposed ? (
+                <div
+                  className="flex w-full items-center gap-2 px-3 py-2 text-sm"
+                  draggable
+                  onDragStart={(event) => event.dataTransfer.setData("application/x-note", JSON.stringify({ kind: "rule", id: rule.id }))}
+                >
+                  <span className="min-w-0 flex-1 truncate" data-testid="rule-title">{rule.text}</span>
+                  <Badge tone="brand">主持人提議，請採用或不採用</Badge>
+                  <Badge tone="success">{examples.length} 個例子</Badge>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1570EF]"
+                  aria-expanded={open}
+                  aria-controls={bodyId}
+                  draggable
+                  onDragStart={(event) => event.dataTransfer.setData("application/x-note", JSON.stringify({ kind: "rule", id: rule.id }))}
+                  onClick={() => setOpenRules((current) => (current.includes(rule.id) ? current.filter((id) => id !== rule.id) : [...current, rule.id]))}
+                >
+                  <ChevronRight className={`h-4 w-4 shrink-0 text-blue-700 transition-transform ${open ? "rotate-90" : ""}`} aria-hidden />
+                  <span className="shrink-0 rounded bg-blue-200 px-1.5 text-xs font-medium text-blue-900" data-testid="rule-number">規則 {number}</span>
+                  <span className="min-w-0 flex-1 truncate" data-testid="rule-title">{rule.text}</span>
+                  <Badge tone="success">{examples.length} 個例子</Badge>
+                </button>
+              )}
+              {open ? (
+              <div id={bodyId} className="border-t border-blue-200 p-3">
+              <div className="flex items-start gap-2">
+                <textarea
+                  className="min-h-16 flex-1 bg-transparent text-sm"
+                  aria-label="規則"
+                  value={rule.text}
+                  autoFocus={rule.id === focusRule}
+                  onFocus={snapshot}
+                  onChange={(event) => apply({ type: "edit-rule", id: rule.id, text: event.target.value })}
+                />
                 <button type="button" className="text-xs text-slate-500" onClick={() => commit({ type: "delete-rule", id: rule.id })}>刪除</button>
               </div>
               {rule.proposed ? (
                 <div className="mt-2 flex gap-2">
-                  <Badge tone="brand">主持人提議</Badge>
                   <Button type="button" size="sm" onClick={() => commit({ type: "accept", id: rule.id })}>採用</Button>
                   <Button type="button" size="sm" variant="outline" onClick={() => commit({ type: "reject", id: rule.id })}>不採用</Button>
                 </div>
               ) : null}
               <div className="mt-2 space-y-2">
-                {map.examples.filter((example) => example.ruleId === rule.id).map((example) => (
+                {examples.map((example) => (
                   <article
                     key={example.id}
                     draggable
@@ -194,8 +300,11 @@ export function ExampleScreen({ workshop }: { workshop: Workshop }) {
                   在這條規則下加例子
                 </Button>
               </div>
+              </div>
+              ) : null}
             </section>
-          ))}
+            );
+          })}
         </div>
         <div className="mt-3 grid gap-3 md:grid-cols-2">
           {map.questions.map((question) => (

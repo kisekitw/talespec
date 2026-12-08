@@ -6,13 +6,16 @@ import { FacilitationServicesProvider } from "@/features/facilitation/ui/facilit
 import { createSourceImporter } from "@/features/requirement-sources/application/import-source";
 import { pptxSlideReader } from "@/features/requirement-sources/infrastructure/pptx-slide-reader";
 import { SourceImporterProvider } from "@/features/requirement-sources/ui/source-services";
+import { createBrowserUiPreferences } from "@/features/workshop/infrastructure/browser-ui-preferences";
 import { createBrowserWorkshopStore } from "@/features/workshop/infrastructure/browser-workshop-store";
+import { UiPreferencesProvider } from "@/features/workshop/ui/ui-preferences";
 import { WorkshopProvider } from "@/features/workshop/ui/workshop-context";
 
 /** Client composition root: picks the adapters the screens run on. */
 const gateway = createHttpFacilitatorGateway();
 const speechToText = createHttpSpeechToText();
 const openBrowserStore = () => createBrowserWorkshopStore(window.localStorage);
+const openPreferences = () => createBrowserUiPreferences(window.localStorage);
 const importer = createSourceImporter({
   slides: pptxSlideReader,
   newId: () => `src-${crypto.randomUUID().slice(0, 8)}`,
@@ -23,7 +26,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <FacilitationServicesProvider gateway={gateway} speechToText={speechToText}>
       <SourceImporterProvider importer={importer}>
-        <WorkshopProvider createStore={openBrowserStore}>{children}</WorkshopProvider>
+        <UiPreferencesProvider createStore={openPreferences}>
+          <WorkshopProvider createStore={openBrowserStore}>{children}</WorkshopProvider>
+        </UiPreferencesProvider>
       </SourceImporterProvider>
     </FacilitationServicesProvider>
   );
