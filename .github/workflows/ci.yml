@@ -28,6 +28,12 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
+    # Playwright's own image carries the browsers and their system libraries, so the job does not
+    # depend on which Ubuntu `ubuntu-latest` points to (Playwright 1.57 cannot install on 26.04).
+    # The tag must equal the installed @playwright/test version; ci-config.test.ts checks it.
+    container:
+      image: mcr.microsoft.com/playwright:v1.57.0-noble
+      options: --user 1001
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,7 +41,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
       # Same build command as a deploy, so e2e tests what ships.
       - run: npm run build
       - run: npx playwright test
