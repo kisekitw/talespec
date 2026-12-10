@@ -125,3 +125,4 @@ Several agents commit to `main` at the same time.
 - Change only what your task needs. Do not reformat, rename, or "clean up" files outside your task.
 - Keep commits small and self-contained, with a message that says why.
 - Never push with failing checks, and never disable or skip a test to get green.
+- After you push, watch the CI run to the end (`gh run watch --exit-status`). Local checks passing is not enough: CI is the only place e2e runs on GitHub's machines. If it goes red, fix it before you start anything else.
