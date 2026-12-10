@@ -32,6 +32,7 @@ The sentence table is the source of truth. Everything else is derived from it an
 | All fast checks | `npm run check` |
 | End-to-end tests | `npm run test:e2e` (builds, then runs Playwright in demo mode) |
 | Facilitator evaluations | `npm run eval:facilitator` (live model; needs the `AI_*` variables) |
+| Static demo for GitHub Pages | `STATIC_EXPORT=1 PAGES_BASE_PATH=/talespec npm run build` with `app/api` removed, then `PAGES_BASE_PATH=/talespec node scripts/smoke-static.mjs` (`.github/workflows/pages.yml` does this after CI passes on `main`) |
 
 Before you push, `npm run check` must pass. If you touched anything a user can see or click, `npm run test:e2e` must pass too. CI runs all of these on every push.
 
@@ -113,6 +114,7 @@ Do not write tests or features that assume these already work:
 - Demo facilitation does not write its sentences back to the workshop, so a demo story does not flow into the map or examples. The e2e main flow continues on the car-rental demo for that reason.
 - In live mode the story-map phase still runs the scripted session in `features/story-map/application/map-facilitation.ts`; the `mapping-user-stories` skill is loaded but not reached from the screen.
 - In live mode a sentence the model proposes is drawn as soon as it passes the grammar check. The facilitator reads it back and asks the expert to confirm, but there is no accept or reject control for it yet.
+- The GitHub Pages site (https://kisekitw.github.io/talespec/) is a static export: demo mode only, no `/api` routes, workshops saved in the visitor's browser. Every screen must keep working when `/api` is missing (the HTTP adapters fall back to demo), and a new workshop route must be listed by `generateStaticParams` in `app/w/[workshopId]/[view]/page.tsx`.
 - `/api/ai-status` reports live mode even when a skill file is broken; `/api/facilitate` then answers 500.
 - Requirement sources accept only Markdown (UTF-8, UTF-16 with BOM, or Big5) and `.pptx` (slide text, speaker notes, hidden slides marked). The text is kept in the browser with the workshop (no server storage), so sizes are capped (`SOURCE_LIMITS`); a file with too many passages keeps the first ones and says so. The demo facilitator's link suggestion is a simple wording overlap. The live model reads passages, fenced as data, within `FACILITATOR_CONTEXT_LIMITS`, which the API route also enforces; it does not propose links.
 - Several domain services take the whole `Workshop` aggregate, which couples features at the domain level (no module cycle). Narrow their inputs when you next change them; see ADR 0001.

@@ -85,6 +85,10 @@ Voice input and three writing helpers (deepen, plain language, what to say next)
 
 Every screen opens with one line of guidance that can say more or be put away; on the facilitation screen it follows the current phase.
 
+## Try it online
+
+**https://kisekitw.github.io/talespec/** runs the demo in your browser: no install, no API key. It is a static build of `main`, published after CI passes, so it is always demo mode (no live model, no voice transcription), and anything you change is kept only in your browser.
+
 ## Quick Start
 
 Node.js 20 or newer.

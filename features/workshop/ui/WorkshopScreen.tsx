@@ -10,8 +10,11 @@ import { ReplayScreen } from "@/features/domain-story/ui/ReplayScreen";
 import { ScenarioScreen } from "@/features/scenarios/ui/ScenarioScreen";
 import { TraceScreen } from "@/features/traceability/ui/TraceScreen";
 import { useWorkshops } from "@/features/workshop/ui/workshop-context";
+import type { WorkshopView } from "@/features/workshop/domain/views";
+import type { ComponentType } from "react";
+import type { Workshop } from "@/features/workshop/domain/workshop";
 
-const views = {
+const views: Record<WorkshopView, ComponentType<{ workshop: Workshop }>> = {
   sources: SourcesScreen,
   facilitate: FacilitateScreen,
   replay: ReplayScreen,
@@ -20,12 +23,12 @@ const views = {
   scenarios: ScenarioScreen,
   trace: TraceScreen,
   artifacts: ArtifactsScreen,
-} as const;
+};
 
 export function WorkshopScreen({ workshopId, view }: { workshopId: string; view: string }) {
   const { workshops, ready } = useWorkshops();
   const workshop = workshops.find((item) => item.id === workshopId);
-  const Screen = views[view as keyof typeof views];
+  const Screen = Object.hasOwn(views, view) ? views[view as WorkshopView] : undefined;
   if (!ready) return <p className="p-8 text-sm">正在把示範故事擺上桌…</p>;
   if (!workshop || !Screen) {
     return (
