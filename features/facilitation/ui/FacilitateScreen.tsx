@@ -46,6 +46,8 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
   const [liveAvailable, setLiveAvailable] = useState(false);
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState<FacilitationPhase>("map");
+  /** A phase the live facilitator offered; the expert moves there by accepting it. */
+  const [offeredPhase, setOfferedPhase] = useState<FacilitationPhase | null>(null);
   const [drillFor, setDrillFor] = useState<string | null>(null);
   const [mapSession, setMapSession] = useState<StoryMapSession | null>(null);
   const [mapProgress, setMapProgress] = useState("");
@@ -68,8 +70,13 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
   const shown = guiding ? picture : selected;
   const notes = useMemo(() => reviewGrammar(shown), [shown]);
 
-  function startGuide() {
+  /**
+   * Starts a guided session. Returns the phase and the conversation it opens
+   * with, because state set here is not visible until the next render.
+   */
+  function startGuide(): { phase: FacilitationPhase; history: Bubble[] } {
     const opening = guideOpening(workshop.id);
+    const history: Bubble[] = [{ id: "open", role: "moderator", text: opening.say }];
     setGuiding(true);
     setStep(0);
     setPhase(opening.phase);
@@ -78,7 +85,20 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
     setSuggestions(opening.suggestions);
     setMapSession(null);
     setMapProgress("");
-    setBubbles([{ id: "open", role: "moderator", text: opening.say }]);
+    setOfferedPhase(null);
+    setBubbles(history);
+    return { phase: opening.phase, history };
+  }
+
+  function acceptPhase(next: FacilitationPhase) {
+    setOfferedPhase(null);
+    if (next === "map") {
+      startMap();
+      return;
+    }
+    setPhase(next);
+    const label = FACILITATION_PHASES.find((item) => item.id === next)?.label ?? next;
+    setBubbles((current) => [...current, { id: `p-${Date.now()}`, role: "moderator", text: `好，進入「${label}」。` }]);
   }
 
   function showMapTurn(session: StoryMapSession, say: string, nextSuggestions: Suggestion[], progress: string) {
@@ -107,6 +127,7 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
     setSuggestions([]);
     setMapSession(null);
     setMapProgress("");
+    setOfferedPhase(null);
     setBubbles(workshop.transcript.map((message) => ({ id: message.id, role: message.role, text: message.text })));
   }
 
@@ -120,11 +141,16 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
     const trimmed = text.trim();
     if (!trimmed || busy) return;
     setDraft("");
+    setOfferedPhase(null);
     const expertBubble: Bubble = { id: `e-${Date.now()}`, role: "expert", text: trimmed };
-    if (!guiding) startGuide();
+    // A new session must not carry the sample workshop's old transcript or the wrong phase:
+    // state set by startGuide is not visible until the next render, so use what it returns.
+    const started = guiding ? null : startGuide();
+    const activePhase = started ? started.phase : phase;
+    const history = started ? started.history : bubbles;
     const base = guiding ? picture : blankStory(focus);
     const currentStep = guiding ? step : 0;
-    setBubbles((current) => [...(guiding || mapSession ? current : []), expertBubble]);
+    setBubbles((current) => [...(started ? history : current), expertBubble]);
 
     if (mapSession) {
       const next = answerStoryMap(workshop, mapSession, trimmed);
@@ -132,15 +158,15 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
       return;
     }
 
-    if (live && liveAvailable && phase !== "map") {
+    if (live && liveAvailable && activePhase !== "map") {
       setBusy(true);
       try {
         const turn = await gateway.facilitate({
           workshopTitle: workshop.title,
           storyTitle: shown.title,
-          sentences: shown.sentences.map((sentence) => sentenceGloss(shown, sentence)),
-          phase,
-          messages: [...bubbles, expertBubble].map((bubble) => ({
+          sentences: base.sentences.map((sentence) => sentenceGloss(base, sentence)),
+          phase: activePhase,
+          messages: [...history, expertBubble].map((bubble) => ({
             role: bubble.role === "expert" ? ("user" as const) : ("assistant" as const),
             text: bubble.text,
           })),
@@ -153,6 +179,7 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
           setGuiding(true);
           setBubbles((current) => [...current, { id: `m-${Date.now()}`, role: "moderator", text: turn.say }]);
           setSuggestions([]);
+          setOfferedPhase(turn.advance ?? null);
           return;
         }
       } catch {
@@ -198,7 +225,7 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-[#6a4b2b]">主持人兼建模</span>
         </div>
         <div className="mb-3 flex flex-wrap gap-2">
-          <button type="button" onClick={startGuide} className="rounded-full bg-[#1570EF] px-3 py-1.5 text-sm text-white">
+          <button type="button" onClick={() => startGuide()} className="rounded-full bg-[#1570EF] px-3 py-1.5 text-sm text-white">
             從頭示範引導
           </button>
           <button type="button" onClick={startMap} className="rounded-full border border-slate-200 px-3 py-1.5 text-sm">
@@ -253,6 +280,16 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
               </button>
             ))}
           </div>
+        ) : null}
+        {offeredPhase ? (
+          <button
+            type="button"
+            data-testid="advance-phase"
+            onClick={() => acceptPhase(offeredPhase)}
+            className="mt-3 self-start rounded-full bg-[#1570EF] px-3 py-1.5 text-sm text-white"
+          >
+            進入下一階段：{FACILITATION_PHASES.find((item) => item.id === offeredPhase)?.label}
+          </button>
         ) : null}
         {mapProgress ? (
           <div className="mt-3 flex flex-wrap items-center gap-2">

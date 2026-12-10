@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FACILITATION_PHASES, isFacilitationPhase } from "./phase";
+import { FACILITATION_PHASES, isFacilitationPhase, nextPhase } from "./phase";
 
 describe("facilitation phases", () => {
   it("run in workshop order, ending with the story map", () => {
@@ -26,5 +26,11 @@ describe("facilitation phases", () => {
     expect(isFacilitationPhase("map")).toBe(true);
     expect(isFacilitationPhase("later")).toBe(false);
     expect(isFacilitationPhase(undefined)).toBe(false);
+  });
+
+  it("moves only forward, one phase at a time, and stops after the map", () => {
+    expect(nextPhase("scope")).toBe("happy");
+    expect(nextPhase("requirements")).toBe("map");
+    expect(nextPhase("map")).toBeNull();
   });
 });

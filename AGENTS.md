@@ -31,6 +31,7 @@ The sentence table is the source of truth. Everything else is derived from it an
 | Lint, including architecture rules | `npm run lint` |
 | All fast checks | `npm run check` |
 | End-to-end tests | `npm run test:e2e` (builds, then runs Playwright in demo mode) |
+| Facilitator evaluations | `npm run eval:facilitator` (live model; needs the `AI_*` variables) |
 
 Before you push, `npm run check` must pass. If you touched anything a user can see or click, `npm run test:e2e` must pass too. CI runs all of these on every push.
 
@@ -50,6 +51,7 @@ shared/
   ui/                        UI primitives (button, badge, brand mark)
   infrastructure/            adapters every feature shares (AI provider config)
 e2e/                         Playwright specs
+evals/                       facilitator scenarios, grader, live runner (`npm run eval:facilitator`)
 ```
 
 Features: `workshop` (the aggregate root, sample workshops, storage, shell), `domain-story` (stories, sentences, drafting, grammar, refinement, pictogram, replay), `story-map`, `example-mapping`, `scenarios`, `traceability`, `requirement-sources` (uploaded Markdown and PowerPoint, passages, links to sentences), `artifacts` (summary, backlog, glossary, Gherkin, trace index, zip export), `facilitation` (phases, skills, proposals, demo host, live facilitator, voice).
@@ -81,12 +83,17 @@ These rules are enforced in `eslint.config.mjs` (`@typescript-eslint/no-restrict
 
 ## Facilitator skills
 
-The live facilitator's method is not in code. It lives in `.github/skills/<name>/SKILL.md`:
+The live facilitator's method is not in code. It lives in `.github/skills/<name>/`, in the [Agent Skills](https://agentskills.io/specification) format and written to [Anthropic's skill-authoring best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices):
 
-- YAML frontmatter: `name` (same as the folder, lowercase-kebab), `description`, and `metadata.phases` (`all`, or a comma list of `scope`, `happy`, `backbone`, `alternatives`, `requirements`, `map`).
-- Markdown body: what the facilitator does in those phases.
+- `SKILL.md`: YAML frontmatter with `name` (same as the folder, lowercase-kebab; by convention a gerund such as `mapping-user-stories`), `description` (what the skill does and when to use it, with a 「用在…」 clause), and `metadata.phases` (`all`, or a comma list of `scope`, `happy`, `backbone`, `alternatives`, `requirements`, `map`). The body is the overview: purpose, phase checklists, and links to the files below. Keep it under 500 lines.
+- `references/*.md`: method detail the facilitator reads when it needs it (grammar, recipe, moderation moves, conversation protocol, examples). One level deep: a reference never links to or names another file; SKILL.md says when to open each one. Over 100 lines needs a `## 目錄`.
+- `assets/*.md`: templates for what the facilitator produces (sentence, requirement, phase summary, story map).
 
-Every folder under `.github/skills/` is loaded as a facilitator skill, so every one must declare `metadata.phases`. `npm test` fails if a skill is malformed or a phase has no skill. Only the tool contract (how to call `proposeSentence`) stays in code, in `features/facilitation/domain/skill.ts`. To change how the facilitator behaves, edit the skill, not the code. There is no user-created skill and no skill list in the UI; `.github/skills/` is the single source.
+Each turn the model gets the `SKILL.md` bodies for the current phase plus an index of their files, and reads a file with the `readSkillFile` tool. Only indexed files of those skills can be read. `proposeSentence` checks the rules one sentence can break on its own (G1, G4, G5, G8; see the limits listed in `references/pictographic-grammar.md`) on the server and sends back the broken ones so the model fixes them before reading the sentence back. A proposal may name a receiver (`receiverName`, `receiverPrep`); it carries one work object only. After a phase summary the model may call `proposeNextPhase`; the screen then shows 「進入下一階段」 and the phase changes only when the expert taps it (only the next phase can be offered; moving to the map phase opens the scripted story-map session).
+
+Today there are two skills. `facilitating-domain-storytelling` covers every phase and follows *Domain Storytelling* (Hofer and Schwentner) chapters 2, 3, 4, 6 and 11, with a turn-by-turn conversation protocol based on the ideas in Dean Peters' `workshop-facilitation` skill. `mapping-user-stories` covers the map phase (Jeff Patton's story mapping; *Domain Storytelling* chapters 7 and 11). Each rule names where it comes from. Write in Talespec's own words: do not paste or closely translate the book, and do not copy Dean Peters' text (it is CC BY-NC-SA, this repo is MIT); ideas are fine, expression is not.
+
+Every folder under `.github/skills/` is loaded as a facilitator skill. `npm test` fails if a skill is malformed, breaks the rules above (`lintSkill` in `features/facilitation/domain/skill.ts`), leaves a phase uncovered, or if `references/pictographic-grammar.md` stops matching the rules `grammar.ts` checks. Only the tool contract stays in code, in `skill.ts`. To change how the facilitator behaves, edit the skill, not the code, then run `npm run eval:facilitator`: it runs the scenarios in `evals/facilitator/` with the skills and against a no-skill baseline. There is no user-created skill and no skill list in the UI; `.github/skills/` is the single source.
 
 ## Testing
 
@@ -104,7 +111,7 @@ Every folder under `.github/skills/` is loaded as a facilitator skill, so every 
 Do not write tests or features that assume these already work:
 
 - Demo facilitation does not write its sentences back to the workshop, so a demo story does not flow into the map or examples. The e2e main flow continues on the car-rental demo for that reason.
-- In live mode the story-map phase still runs the scripted session in `features/story-map/application/map-facilitation.ts`; the `talespec-story-map-workshop` skill is loaded but not reached from the screen.
+- In live mode the story-map phase still runs the scripted session in `features/story-map/application/map-facilitation.ts`; the `mapping-user-stories` skill is loaded but not reached from the screen.
 - In live mode a sentence the model proposes is drawn as soon as it passes the grammar check. The facilitator reads it back and asks the expert to confirm, but there is no accept or reject control for it yet.
 - `/api/ai-status` reports live mode even when a skill file is broken; `/api/facilitate` then answers 500.
 - Requirement sources accept only Markdown (UTF-8, UTF-16 with BOM, or Big5) and `.pptx` (slide text, speaker notes, hidden slides marked). The text is kept in the browser with the workshop (no server storage), so sizes are capped (`SOURCE_LIMITS`); a file with too many passages keeps the first ones and says so. The demo facilitator's link suggestion is a simple wording overlap. The live model reads passages, fenced as data, within `FACILITATOR_CONTEXT_LIMITS`, which the API route also enforces; it does not propose links.

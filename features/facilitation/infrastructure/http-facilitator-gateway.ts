@@ -1,5 +1,6 @@
 import type { FacilitatorGateway } from "@/features/facilitation/application/facilitator-gateway";
 import type { FacilitatorTurn } from "@/features/facilitation/application/facilitator-turn";
+import { isFacilitationPhase } from "@/features/facilitation/domain/phase";
 
 /** Talks to this app's own /api routes. */
 export function createHttpFacilitatorGateway(fetcher: typeof fetch = (...args) => fetch(...args)): FacilitatorGateway {
@@ -22,7 +23,8 @@ export function createHttpFacilitatorGateway(fetcher: typeof fetch = (...args) =
         });
         if (!response.ok) return null;
         const payload = (await response.json()) as Partial<FacilitatorTurn>;
-        return { say: payload.say ?? "", proposals: payload.proposals ?? [] };
+        const turn: FacilitatorTurn = { say: payload.say ?? "", proposals: payload.proposals ?? [] };
+        return isFacilitationPhase(payload.advance) ? { ...turn, advance: payload.advance } : turn;
       } catch {
         return null;
       }

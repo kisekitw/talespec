@@ -1,4 +1,4 @@
-import type { DomainStory, GrammarNote, ObjectUse, Sentence } from "@/features/domain-story/domain/model";
+import type { Actor, DomainStory, GrammarNote, ObjectUse, Sentence } from "@/features/domain-story/domain/model";
 
 const UI_WORDS = [/點擊/, /按鈕/, /\bclick\b/i, /\bbutton\b/i];
 const CONDITIONAL = [/如果/, /若是/, /假如/, /\bif\b/i];
@@ -76,6 +76,59 @@ function namesInSentence(story: DomainStory, sentence: Sentence): string[] {
   return names.filter(Boolean);
 }
 
+/** G1: an actor is a role, not a person. */
+export function actorGrammarNotes(actor: Pick<Actor, "name" | "nameEn">): GrammarNote[] {
+  if (!PERSONAL.some((pattern) => pattern.test(actor.name) || pattern.test(actor.nameEn))) return [];
+  return [
+    {
+      rule: "G1",
+      severity: "gentle",
+      message: `「${actor.name}」像是人名。行為者用角色就好，例如收銀員、業務員。`,
+    },
+  ];
+}
+
+/** The rules one sentence can break on its own: G4, G5, G8. */
+export function sentenceGrammarNotes(
+  sentence: Pick<Sentence, "id" | "actorId" | "verb" | "objectId" | "natural">,
+  work: Pick<ObjectUse, "name"> | undefined,
+): GrammarNote[] {
+  const notes: GrammarNote[] = [];
+  if (!sentence.actorId || !sentence.verb.trim() || !sentence.objectId || (work && !work.name.trim())) {
+    notes.push({
+      rule: "G5",
+      severity: "attention",
+      sentenceId: sentence.id,
+      message: "這一句還缺人、動作或工作物件。先別畫上去。",
+    });
+  }
+  if (CONDITIONAL.some((pattern) => pattern.test(sentence.verb) || pattern.test(sentence.natural))) {
+    notes.push({
+      rule: "G5",
+      severity: "attention",
+      sentenceId: sentence.id,
+      message: "領域故事裡不放「如果」。先把最常見的一條路說完，另一種情況另開一則故事。",
+    });
+  }
+  if (UI_WORDS.some((pattern) => pattern.test(sentence.verb) || pattern.test(sentence.natural))) {
+    notes.push({
+      rule: "G8",
+      severity: "gentle",
+      sentenceId: sentence.id,
+      message: "這一句講到按鈕或點擊了。粒度可能太細，回到這個人要完成的事。",
+    });
+  }
+  if (work && work.name.trim() && sentence.verb.includes(work.name)) {
+    notes.push({
+      rule: "G4",
+      severity: "gentle",
+      sentenceId: sentence.id,
+      message: "動作箭頭上只放動詞。工作物件用自己的圖示，不要寫進箭頭裡。",
+    });
+  }
+  return notes;
+}
+
 /** G1–G12, spoken gently. Attention means "don't draw this yet". */
 export function reviewGrammar(story: DomainStory): GrammarNote[] {
   const notes: GrammarNote[] = [];
@@ -108,15 +161,7 @@ export function reviewGrammar(story: DomainStory): GrammarNote[] {
     });
   }
 
-  for (const actor of story.actors) {
-    if (PERSONAL.some((pattern) => pattern.test(actor.name) || pattern.test(actor.nameEn))) {
-      notes.push({
-        rule: "G1",
-        severity: "gentle",
-        message: `「${actor.name}」像是人名。行為者用角色就好，例如收銀員、業務員。`,
-      });
-    }
-  }
+  for (const actor of story.actors) notes.push(...actorGrammarNotes(actor));
 
   const numbers = story.sentences.map((sentence) => sentence.number);
   const max = numbers.length ? Math.max(...numbers) : 0;
@@ -140,39 +185,7 @@ export function reviewGrammar(story: DomainStory): GrammarNote[] {
 
   const sorted = [...story.sentences].sort((a, b) => a.number - b.number || a.id.localeCompare(b.id));
   sorted.forEach((sentence, index) => {
-    if (!sentence.actorId || !sentence.verb.trim() || !sentence.objectId) {
-      notes.push({
-        rule: "G5",
-        severity: "attention",
-        sentenceId: sentence.id,
-        message: "這一句還缺人、動作或工作物件。先別畫上去。",
-      });
-    }
-    if (CONDITIONAL.some((pattern) => pattern.test(sentence.verb))) {
-      notes.push({
-        rule: "G5",
-        severity: "attention",
-        sentenceId: sentence.id,
-        message: "領域故事裡不放「如果」。先把最常見的一條路說完，另一種情況另開一則故事。",
-      });
-    }
-    if (UI_WORDS.some((pattern) => pattern.test(sentence.verb) || pattern.test(sentence.natural))) {
-      notes.push({
-        rule: "G8",
-        severity: "gentle",
-        sentenceId: sentence.id,
-        message: "這一句講到按鈕或點擊了。粒度可能太細，回到這個人要完成的事。",
-      });
-    }
-    const work = objectOf(story, sentence.objectId);
-    if (work && sentence.verb.includes(work.name)) {
-      notes.push({
-        rule: "G4",
-        severity: "gentle",
-        sentenceId: sentence.id,
-        message: "動作箭頭上只放動詞。工作物件用自己的圖示，不要寫進箭頭裡。",
-      });
-    }
+    notes.push(...sentenceGrammarNotes(sentence, objectOf(story, sentence.objectId)));
     if (index > 0) {
       const previous = sorted[index - 1];
       if (!previous) return;

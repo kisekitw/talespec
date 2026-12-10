@@ -51,14 +51,15 @@ describe("POST /api/facilitate", () => {
     const response = await call(body);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ mode: "live", say: "好，接下來發生什麼？", proposals: [] });
-    expect(prompts[0]).toContain("talespec-facilitator");
-    expect(prompts[0]).toContain("請告訴我你們的故事");
-    expect(prompts[0]).not.toContain('<skill name=\\"talespec-story-map-workshop\\">');
+    expect(prompts[0]).toContain('<skill name=\\"facilitating-domain-storytelling\\">');
+    expect(prompts[0]).toContain("references/moderation-moves.md");
+    expect(prompts[0]).toContain("readSkillFile");
+    expect(prompts[0]).not.toContain('<skill name=\\"mapping-user-stories\\">');
   });
 
   it("adds the story-map skill in the map phase", async () => {
     await call({ ...body, phase: "map" });
-    expect(prompts[0]).toContain('<skill name=\\"talespec-story-map-workshop\\">');
+    expect(prompts[0]).toContain('<skill name=\\"mapping-user-stories\\">');
   });
 
   it("defaults a missing phase to scope", async () => {

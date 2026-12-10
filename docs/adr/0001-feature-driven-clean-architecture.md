@@ -18,12 +18,12 @@ Talespec started with code grouped by kind (`lib/domain`, `lib/ai`, `components`
    | --- | --- | --- |
    | `WorkshopStore` | browser local storage | `app/providers.tsx` |
    | `UiPreferenceStore` | browser local storage (hidden tips) | `app/providers.tsx` |
-   | `FacilitatorGateway` | HTTP to `/api/ai-status`, `/api/facilitate` | `app/providers.tsx` |
+   | `FacilitatorGateway` | HTTP to `/api/ai-status`, `/api/facilitate` (reply, proposals, optional next-phase offer) | `app/providers.tsx` |
    | `SpeechToText` | HTTP to `/api/transcribe` | `app/providers.tsx` |
    | `SourceImporter` with `SlideReader` | `.pptx` reader (fflate, in the browser) | `app/providers.tsx` |
    | `ArtifactArchive` | zip (fflate, in the browser) | `app/providers.tsx` |
-   | `SkillSource` | `.github/skills` on disk | `app/api/facilitate` |
-   | `FacilitatorModel` | AI SDK agent with the `proposeSentence` tool | `app/api/facilitate` |
+   | `SkillSource` | `.github/skills` on disk (`SKILL.md` plus `references/` and `assets/`) | `app/api/facilitate` |
+   | `FacilitatorModel` | AI SDK agent with the `proposeSentence` (grammar-checked), `proposeNextPhase` (an offer the expert accepts on screen) and `readSkillFile` tools | `app/api/facilitate` |
    | `WritingModel` | AI SDK text generation | `app/api/assist` |
    | `Transcriber` | AI SDK transcription | `app/api/transcribe` |
 

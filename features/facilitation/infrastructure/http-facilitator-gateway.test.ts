@@ -23,4 +23,11 @@ describe("HTTP facilitator gateway", () => {
     expect(await createHttpFacilitatorGateway(async () => json(500, { mode: "demo" })).facilitate(input)).toBeNull();
     expect(await createHttpFacilitatorGateway(async () => Promise.reject(new Error("offline"))).facilitate(input)).toBeNull();
   });
+
+  it("passes on a phase the facilitator offers, and ignores anything that is not a phase", async () => {
+    const offer = await createHttpFacilitatorGateway(async () => json(200, { say: "好", proposals: [], advance: "backbone" })).facilitate(input);
+    expect(offer).toEqual({ say: "好", proposals: [], advance: "backbone" });
+    const junk = await createHttpFacilitatorGateway(async () => json(200, { say: "好", proposals: [], advance: "done" })).facilitate(input);
+    expect(junk).toEqual({ say: "好", proposals: [] });
+  });
 });

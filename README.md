@@ -144,6 +144,7 @@ features/             one folder per feature: domain, application, infrastructur
   facilitation/       phases, skills, proposals, demo host, live facilitator, voice
 shared/               kernel types, UI primitives, AI provider config
 e2e/                  Playwright end-to-end tests
+evals/                live-model evaluations of the facilitator skills
 docs/screenshots/     product captures
 .github/skills/       how the live facilitator runs the workshop
 ```
@@ -152,9 +153,20 @@ The sentence table is the source. The picture, map, examples, and scenarios are 
 
 ### Facilitator skills
 
-In live mode the facilitator's method comes from `.github/skills/<name>/SKILL.md`, not from code. Each file has YAML frontmatter (`name` equal to the folder, `description`, and `metadata.phases`: `all` or a comma list of `scope`, `happy`, `backbone`, `alternatives`, `requirements`, `map`) and a markdown body. For each turn the server sends the bodies of the skills that cover the current phase, then a short tool contract kept in `features/facilitation/domain/skill.ts`. Edit the text and the facilitator follows it; development picks it up on the next turn, production on the next deploy. `npm test` fails if a skill is malformed or a phase has no skill. Every folder here is read as a facilitator skill, so each one must declare `metadata.phases`.
+In live mode the facilitator's method comes from `.github/skills/`, not from code. Each skill is a folder in the [Agent Skills](https://agentskills.io/specification) format: `SKILL.md` (YAML frontmatter with `name` equal to the folder, `description`, and `metadata.phases`: `all` or a comma list of `scope`, `happy`, `backbone`, `alternatives`, `requirements`, `map`; then an overview with phase checklists), plus `references/` and `assets/` that the facilitator opens only when it needs them.
 
-Current limit: the story-map phase still runs the scripted session in `features/story-map/application/map-facilitation.ts`, even in live mode, so `talespec-story-map-workshop` is loaded by the server but not yet reached from the screen. Editing it changes nothing visible until a later milestone connects that phase to the live facilitator.
+| Skill | Phases | Based on |
+| --- | --- | --- |
+| `facilitating-domain-storytelling` | all | *Domain Storytelling* ch. 2, 3, 4, 6, 11; ideas from Dean Peters' `workshop-facilitation` |
+| `mapping-user-stories` | map | Jeff Patton's *User Story Mapping*; *Domain Storytelling* ch. 7, 11; ideas from Dean Peters' `user-story-mapping-workshop` |
+
+The skills are written in Talespec's own words. They credit their sources but do not copy them.
+
+For each turn the server sends the `SKILL.md` bodies for the current phase, an index of their files (read with the `readSkillFile` tool), and a short tool contract kept in `features/facilitation/domain/skill.ts`. A sentence the model proposes is checked on the server against the rules one sentence can break on its own; if it breaks one, the model gets the reasons and fixes it before reading it back. Edit the text and the facilitator follows it; development picks it up on the next turn, production on the next deploy. `npm test` fails if a skill is malformed, breaks the authoring rules (under 500 lines, files linked one level deep, long references with a table of contents), or leaves a phase uncovered. `npm run eval:facilitator` runs the scenarios in `evals/facilitator/` against a live model, with the skills and without them.
+
+Current limit: the story-map phase still runs the scripted session in `features/story-map/application/map-facilitation.ts`, even in live mode, so `mapping-user-stories` is loaded by the server but not yet reached from the screen. Editing it changes nothing visible until a later milestone connects that phase to the live facilitator.
+
+Moving between phases in live mode: after a phase summary the facilitator offers the next phase, and the screen shows a 「進入下一階段」 button. The phase changes only when the expert taps it.
 
 ## Roadmap
 

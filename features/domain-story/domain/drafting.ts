@@ -1,4 +1,10 @@
-import { hardGrammarNotes, reviewGrammar } from "@/features/domain-story/domain/grammar";
+import {
+  actorGrammarNotes,
+  hardGrammarNotes,
+  reviewGrammar,
+  sentenceGrammarNotes,
+} from "@/features/domain-story/domain/grammar";
+import type { GrammarNote } from "@/features/domain-story/domain/model";
 import type { DomainStory, IconName } from "@/features/domain-story/domain/model";
 
 /**
@@ -12,43 +18,76 @@ export type SentenceDraft = {
   natural: string;
   annotation?: string;
   emCandidate?: boolean;
+  /** Who the work object is handed to, if anyone (sentence pattern 3 in ch. 2). */
+  receiverName?: string;
+  /** The word on the arrow to the receiver, e.g. 給 or 向. Defaults to 給. */
+  receiverPrep?: string;
 };
 
+function findOrAddActor(story: DomainStory, name: string, id: string): { story: DomainStory; actorId: string } {
+  const existing = story.actors.find((actor) => actor.name === name);
+  if (existing) return { story, actorId: existing.id };
+  const actor = { id, name, nameEn: name, kind: "person" as const, icon: "person" as IconName };
+  return { story: { ...story, actors: [...story.actors, actor] }, actorId: actor.id };
+}
+
+const noteKey = (note: GrammarNote) => `${note.rule}|${note.sentenceId ?? ""}|${note.message}`;
+
 /**
- * Adds a drafted sentence to the end of the story. A draft that would break the
- * domain-story grammar is dropped and the story is returned unchanged.
+ * Adds a drafted sentence to the end of the story. A draft that would add a
+ * blocking grammar problem is dropped and the story is returned unchanged.
+ * Problems the story already had (a missing title, say) are not the draft's
+ * and do not stop it.
  */
 export function appendDraftSentence(story: DomainStory, draft: SentenceDraft): DomainStory {
   const number = (story.sentences.at(-1)?.number ?? 0) + 1;
-  const existing = story.actors.find((actor) => actor.name === draft.actorName);
-  const actor = existing ?? {
-    id: `${story.id}-live-actor-${number}`,
-    name: draft.actorName,
-    nameEn: draft.actorName,
-    kind: "person" as const,
-    icon: "person" as IconName,
-  };
+  const withActor = findOrAddActor(story, draft.actorName, `${story.id}-live-actor-${number}`);
+  const receiverName = draft.receiverName?.trim();
+  const withReceiver = receiverName
+    ? findOrAddActor(withActor.story, receiverName, `${story.id}-live-receiver-${number}`)
+    : { story: withActor.story, actorId: undefined };
   const objectId = `${story.id}-live-object-${number}`;
   const sentence = {
     id: `${story.id}-${number}`,
     storyId: story.id,
     number,
-    actorId: actor.id,
+    actorId: withActor.actorId,
     verb: draft.verb,
     verbEn: draft.verb,
     objectId,
     links: [],
+    ...(withReceiver.actorId
+      ? { receiverId: withReceiver.actorId, receiverPrep: draft.receiverPrep?.trim() || "給" }
+      : {}),
     natural: draft.natural,
     annotation: draft.annotation,
     annotationTag: draft.annotation ? ("AGENT" as const) : undefined,
     emCandidate: Boolean(draft.emCandidate),
   };
+  const base = withReceiver.story;
   const next: DomainStory = {
-    ...story,
-    actors: existing ? story.actors : [...story.actors, actor],
-    objects: [...story.objects, { id: objectId, name: draft.objectName, nameEn: draft.objectName, icon: "document" }],
-    sentences: [...story.sentences, sentence],
+    ...base,
+    objects: [...base.objects, { id: objectId, name: draft.objectName, nameEn: draft.objectName, icon: "document" }],
+    sentences: [...base.sentences, sentence],
   };
-  if (hardGrammarNotes(reviewGrammar(next)).length) return story;
+  const before = new Set(hardGrammarNotes(reviewGrammar(story)).map(noteKey));
+  if (hardGrammarNotes(reviewGrammar(next)).some((note) => !before.has(noteKey(note)))) return story;
   return next;
+}
+
+/**
+ * The grammar rules a draft can break on its own (G1, G4, G5, G8), checked
+ * before it is drawn. Rules that need the whole story (numbering, plot holes,
+ * title) are checked when the draft joins the story.
+ */
+export function reviewDraft(draft: SentenceDraft): GrammarNote[] {
+  const receiver = draft.receiverName?.trim();
+  return [
+    ...actorGrammarNotes({ name: draft.actorName, nameEn: draft.actorName }),
+    ...(receiver ? actorGrammarNotes({ name: receiver, nameEn: receiver }) : []),
+    ...sentenceGrammarNotes(
+      { id: "draft", actorId: draft.actorName.trim(), verb: draft.verb, objectId: draft.objectName.trim(), natural: draft.natural },
+      { name: draft.objectName },
+    ),
+  ];
 }

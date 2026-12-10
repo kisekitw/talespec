@@ -144,6 +144,7 @@ features/             一個功能一個資料夾：domain、application、infra
   facilitation/       階段、技能、提議、示範主持、即時主持人、語音
 shared/               共用型別、畫面元件、AI 設定
 e2e/                  Playwright 端對端測試
+evals/                即時模型的主持人技能評估
 docs/screenshots/     產品畫面
 .github/skills/       即時主持人怎麼帶工作坊
 ```
@@ -152,9 +153,20 @@ docs/screenshots/     產品畫面
 
 ### 主持人的技能
 
-即時模式下，主持人怎麼帶工作坊寫在 `.github/skills/<名稱>/SKILL.md`，不寫在程式裡。每個檔案開頭是 YAML（`name` 要和資料夾同名、`description`，以及 `metadata.phases`：`all` 或逗號分隔的 `scope`、`happy`、`backbone`、`alternatives`、`requirements`、`map`），後面是 markdown 內文。每一輪，伺服器把涵蓋目前階段的技能內文送給模型，最後加上一小段工具約定，寫在 `features/facilitation/domain/skill.ts`。改了文字，主持人就照著帶；開發時下一輪生效，正式環境在下一次部署生效。技能格式錯誤、或有階段沒有技能涵蓋時，`npm test` 會失敗。這個資料夾裡的每個資料夾都會被當成主持人技能讀取，所以每個都要寫 `metadata.phases`。
+即時模式下，主持人怎麼帶工作坊寫在 `.github/skills/`，不寫在程式裡。每個技能是一個資料夾，格式依 [Agent Skills 規格](https://agentskills.io/specification)：`SKILL.md`（開頭 YAML 有 `name`，要和資料夾同名；`description`；`metadata.phases`：`all` 或逗號分隔的 `scope`、`happy`、`backbone`、`alternatives`、`requirements`、`map`；後面是總覽和各階段檢查清單），加上 `references/`、`assets/`，主持人需要時才打開。
 
-目前的限制：即使在即時模式，故事地圖階段仍走 `features/story-map/application/map-facilitation.ts` 的固定流程，所以伺服器雖然會載入 `talespec-story-map-workshop`，畫面目前走不到它。改這份技能暫時看不出差別，要等之後的里程碑把這個階段接到即時主持人。
+| 技能 | 階段 | 依據 |
+| --- | --- | --- |
+| `facilitating-domain-storytelling` | 全部 | 《Domain Storytelling》第 2、3、4、6、11 章；參考 Dean Peters `workshop-facilitation` 的概念 |
+| `mapping-user-stories` | 故事地圖 | Jeff Patton《User Story Mapping》；《Domain Storytelling》第 7、11 章；參考 Dean Peters `user-story-mapping-workshop` 的概念 |
+
+技能內容都用 Talespec 自己的話寫成，註明出處，但不照抄。
+
+每一輪，伺服器送出目前階段技能的 `SKILL.md` 內文、它們附帶檔案的清單（用 `readSkillFile` 工具讀），以及寫在 `features/facilitation/domain/skill.ts` 的一小段工具約定。模型提議的句子，會先在伺服器檢查單句就能判斷的文法規則；不合規則時，模型會收到原因，改好才重述。改了文字，主持人就照著帶；開發時下一輪生效，正式環境在下一次部署生效。技能格式錯誤、違反撰寫規則（內文不超過 500 行、附帶檔案只往下一層、長的參考檔要有目錄），或有階段沒有技能涵蓋時，`npm test` 會失敗。`npm run eval:facilitator` 會用即時模型跑 `evals/facilitator/` 的情境，有技能和沒技能各跑一次比較。
+
+目前的限制：即使在即時模式，故事地圖階段仍走 `features/story-map/application/map-facilitation.ts` 的固定流程，所以伺服器雖然會載入 `mapping-user-stories`，畫面目前走不到它。改這份技能暫時看不出差別，要等之後的里程碑把這個階段接到即時主持人。
+
+即時模式下換階段：主持人做完收尾摘要後，會提議進入下一階段，畫面出現「進入下一階段」按鈕，領域專家按下才會換。
 
 ## 之後要做的
 
