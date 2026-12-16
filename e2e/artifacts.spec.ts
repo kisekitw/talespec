@@ -10,11 +10,23 @@ test.describe("artifacts", () => {
   });
 
   test("lists every artifact and previews it", async ({ page }) => {
-    await expect(page.getByTestId("artifact-file")).toHaveCount(6);
+    await expect(page.getByTestId("artifact-file")).toHaveCount(7);
     await expect(page.getByTestId("artifact-preview")).toContainText("工作坊成果摘要");
     await page.getByTestId("artifact-file").filter({ hasText: "通用語言" }).click();
     await expect(page.getByTestId("artifact-file").filter({ hasText: "通用語言" })).toHaveAttribute("aria-current", "true");
     await expect(page.getByTestId("artifact-preview")).toContainText("| 詞 | 英文 | 類型 |");
+  });
+
+  test("the zip includes a planning file with every meeting section", async ({ page }) => {
+    const { files } = await downloadExport(page);
+    const planning = files["planning.md"];
+    expect(planning).toBeTruthy();
+    for (const heading of ["## 用例（UC）", "## 驗收條件（AC）", "## 測試案例（TC）", "## 功能需求（FR）", "## 非功能需求（NFR）", "## 不在範圍內", "### 系統不做", "### 本版不做", "### 範圍註記"]) {
+      expect(planning).toContain(heading);
+    }
+    expect(planning).toContain("尚未記錄");
+    expect(planning).toContain("A6-2");
+    expect(files["features/alphorn.feature"]).toContain("@A6-2");
   });
 
   test("one click downloads everything, and every backlog row names its sentences", async ({ page }) => {

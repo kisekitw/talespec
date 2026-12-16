@@ -10,7 +10,7 @@ const expect = baseExpect.configure({ timeout: 15_000 });
 const skillDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const runDir = path.join(skillDir, ".run");
 
-const FEATURES = ["domain-story", "story-map", "example-mapping", "scenarios", "traceability", "mobile-layout", "sentence-proposal"];
+const FEATURES = ["domain-story", "story-map", "example-mapping", "scenarios", "traceability", "mobile-layout", "sentence-proposal", "planning-export"];
 
 const journeys = {
   "domain-story": driveDomainStory,
@@ -20,6 +20,7 @@ const journeys = {
   traceability: driveTraceability,
   "mobile-layout": driveMobileLayout,
   "sentence-proposal": driveSentenceProposal,
+  "planning-export": drivePlanningExport,
 };
 
 async function main() {
@@ -54,6 +55,7 @@ async function main() {
     baseURL,
     locale: "zh-TW",
     viewport: { width: 1440, height: 900 },
+    acceptDownloads: true,
   });
   // Clear workshop storage once per context. A later reload must keep what the app saved.
   await context.addInitScript(() => {
@@ -413,6 +415,64 @@ async function driveSentenceProposal(page, notes, evidenceDir) {
   await shot(page, evidenceDir, notes, "accepted-phone.png", false);
   check(notes, "a faded proposal is accepted with the check icon on desktop and on a phone");
   notes.endState = "Live proposal 收銀員印出電影票 stays off the picture until 畫上這句, then the pictogram shows 印出. Phone width does not overflow.";
+}
+
+const PLANNING_HEADINGS = ["## 用例（UC）", "## 驗收條件（AC）", "## 測試案例（TC）", "## 功能需求（FR）", "## 非功能需求（NFR）", "## 不在範圍內", "### 系統不做", "### 本版不做", "### 範圍註記"];
+
+async function drivePlanningExport(page, notes, evidenceDir) {
+  await openFromHome(page, notes, evidenceDir, "阿爾卑斯租車");
+  await openView(page, "成果");
+  await expect(page.getByTestId("artifacts-screen")).toBeVisible();
+  await expect(page.getByTestId("artifact-file")).toHaveCount(7);
+  const planningButton = page.getByTestId("artifact-file").filter({ hasText: "規劃文件" });
+  await planningButton.click();
+  await expect(planningButton).toHaveAttribute("aria-current", "true");
+  const preview = page.getByTestId("artifact-preview");
+  for (const heading of PLANNING_HEADINGS) await expect(preview).toContainText(heading);
+  await expect(preview).toContainText("尚未記錄");
+  await expect(preview).toContainText("A6-2");
+  await shot(page, evidenceDir, notes, "planning-preview.png");
+
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "下載全部（.zip）" }).click();
+  const download = await pending;
+  const { readFile } = await import("node:fs/promises");
+  const { unzipSync, strFromU8 } = await import("fflate");
+  const bytes = new Uint8Array(await readFile(await download.path()));
+  const entries = unzipSync(bytes);
+  const planningPath = Object.keys(entries).find((name) => name.endsWith("/planning.md") || name.endsWith("planning.md"));
+  const featurePath = Object.keys(entries).find((name) => name.endsWith(".feature"));
+  if (!planningPath) throw new Error("side effect missing: the zip has no planning.md");
+  if (!featurePath) throw new Error("side effect missing: the zip has no .feature file");
+  const markdown = strFromU8(entries[planningPath]);
+  for (const heading of PLANNING_HEADINGS) {
+    if (!markdown.includes(heading)) throw new Error(`planning.md is missing ${heading}`);
+  }
+  if (!markdown.includes("尚未記錄") || !markdown.includes("A6-2")) {
+    throw new Error("planning.md is missing 尚未記錄 or A6-2");
+  }
+  if (!strFromU8(entries[featurePath]).includes("@A6-2")) {
+    throw new Error("the .feature file in the zip does not trace A6-2");
+  }
+  await writeFile(path.join(evidenceDir, "planning.md"), markdown.endsWith("\n") ? markdown : `${markdown}\n`);
+  const sampleDir = path.join(skillDir, "evidence", "planning-export");
+  await mkdir(sampleDir, { recursive: true });
+  await writeFile(path.join(sampleDir, "planning.md"), markdown.endsWith("\n") ? markdown : `${markdown}\n`);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  if (overflow > 1) throw new Error(`成果 page is ${overflow}px wider than a phone`);
+  await shot(page, evidenceDir, notes, "planning-phone.png", false);
+
+  const workshops = await workshopsFromPage(page);
+  const stored = workshops.find((item) => item.id === "alphorn");
+  if (!stored?.stories?.some((story) => story.id === "A6")) {
+    throw new Error("side effect: talespec-v2 has no alphorn story A6");
+  }
+  notes.storage = { key: "talespec-v2", workshopId: "alphorn", focusStoryId: stored.focusStoryId, planningBytes: markdown.length };
+  await writeFile(path.join(evidenceDir, "storage.json"), `${JSON.stringify(notes.storage, null, 2)}\n`);
+  check(notes, "alphorn zip contains planning.md with every meeting section");
+  notes.endState = "阿爾卑斯租車 成果 downloads a zip whose planning.md has 用例（UC）, 驗收條件（AC）, 測試案例（TC）, 功能需求（FR）, 非功能需求（NFR） with 尚未記錄, and 不在範圍內 split into 系統不做, 本版不做, and 範圍註記. The phone page does not widen.";
 }
 
 main().catch((error) => {

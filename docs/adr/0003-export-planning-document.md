@@ -1,7 +1,8 @@
 # ADR 0003: Export a planning document from the workshop
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-16
+- Accepted: 2026-12-16. Xavier answered the open calls and approved slice 1. Slice 1 is `features/artifacts/domain/planning.ts`.
 
 ## Context
 
@@ -13,7 +14,7 @@ The owner has to take a planning document from a workshop into a company meeting
 
 Every item names the sentences it comes from. The sentence table stays the source of truth. The file the meeting pastes is Markdown, because Markdown pastes into chat and converts to Word. Testers also get the `.feature` files the workshop already knows how to build.
 
-This ADR decides the shape. It does not add the export.
+This ADR decides the shape. Slice 1 adds the planning file. Slices 2 to 4 are not built yet.
 
 The export has to keep working in the browser, including the GitHub Pages build, which has no `/api` (`next.config.ts` lines 4-16). A later Teams or group-chat bot, with workshop state on a server, has to call the same function. The bot is not part of this ADR's build.
 
@@ -51,11 +52,11 @@ Out of scope has no settled capture either. Three existing lists are easy to mis
 - `keptWithPeople` is a scope note with a reason. Alphorn uses it for another subdomain and for steps after the quote (`alphorn.ts` lines 556-563). Metropolis uses it both for 「這一輪先不做成系統功能」 and for rows whose reason says the question is still open (`metropolis.ts` lines 573-582, `M3-4` and `M3-5`). The export cannot tell those apart without reading the prose. This design does not parse the prose.
 - `openQuestions` and red `EmQuestion` cards are unanswered questions. `DecisionTag` is who decides, `AGENT`, `USER`, or `OPEN` (`shared/kernel/decision-tag.ts` line 2). `openItems` already lists an `OPEN` question as not yet decided (`documents.ts` lines 72-75). `BoardAction` can edit a question, delete it, or turn it into a rule (`features/example-mapping/domain/board.ts` lines 15-24 and 77-84). The screen button is 「改成規則」 (`features/example-mapping/ui/ExampleScreen.tsx` line 316). There is no 「這一輪不做」.
 - `splitDecision` records whether the board was split (`example-mapping/domain/model.ts` line 45). It is not a scope decision.
-- Release slices from `planWorkshop` (`features/story-map/domain/plan.ts` lines 124-128) are later work that is still in the backlog. They are functional requirements with a release name. They are not out of scope.
+- Release slices from `planWorkshop` (`features/story-map/domain/plan.ts` lines 124-128) are later work that is still in the backlog. They stay functional requirements, and the accepted decision also lists every slice after the walking skeleton under 本版不做.
 
 Some sentences are on neither a system step nor a scope note. In Alphorn that is `A1-2`, `A1-3`, `A7-1`, `A7-2`, and `A7-3`. In Metropolis the whole of story `M1` is unplaced, and so are `M3-1` and `M3-2`. The map's `sourceStoryIds` are `M2` and `M3` (`metropolis.ts` line 500). A use case still includes those sentences, marked unplaced. Dropping them would hide source-of-truth lines.
 
-A sentence also has no acceptance bit. Live mode can draw a proposed sentence before the expert accepts it (known gap in `AGENTS.md`). The use-case section therefore does not print `已確認` on a story. The status text is `記在句子表`.
+A stored sentence still has no agreed flag. ADR 0002 keeps acceptance on the guide session, and the guided picture is not written back to the workshop. The export reads stored sentences only. The use-case section therefore does not print `已確認` on a story. The status text is `記在句子表`.
 
 Demo facilitation still does not write its chat sentences back onto the workshop (the same known gap). The export reads the aggregate. The seeded workshops export completely. A story that exists only in the demo chat does not.
 
@@ -114,7 +115,12 @@ export type PlanningDocument = {
   testCases: PlanningItem[];
   functionalRequirements: PlanningItem[];
   nonFunctionalRequirements: PlanningItem[];
-  outOfScope: PlanningItem[];
+  /** systemSupported: false steps. */
+  willNotDo: PlanningItem[];
+  /** Slices after the walking skeleton. */
+  notThisRelease: PlanningItem[];
+  /** keptWithPeople rows. Status is 範圍註記 until a later slice sets a decision. */
+  scopeNotes: PlanningItem[];
 };
 
 export type StepPlace = "system" | "people" | "unplaced" | "conflict";
@@ -140,8 +146,8 @@ export function buildPlanningDocument(workshop: Workshop, now: Date): ArtifactFi
 - **Acceptance criterion.** One item per rule that is not rejected. Status is `ruleStatus`. Child items are the examples, status `exampleStatus`, with `given`, `when`, and `then` as the lines. Sentence ids are the map's `sentenceIds`. An empty `then` stays `結果未定`.
 - **Test case.** One item per scenario. The lines are `given`, `when`, and `then`. Status is `scenarioStatus`. The first scenario whose sentences meet the focus story is the worked example. The section names `features/<workshop.id>.feature`.
 - **Functional requirement.** One item per `systemSupported` step, level `風箏`, status `stepStatus`, parent of its stories. One child per `UserStory`, level `海平面`, status `userStoryStatus`. `release` is the slice name from `planWorkshop` (`步行骨架`, `第二次釋出`, `第三次釋出`). A step with no stories is still a requirement. A step with `systemSupported: false` is not a functional requirement.
-- **Non-functional requirement.** The array is empty until a quality exists. The Markdown still has the heading, and one sentence: 這場還沒有記下非功能需求。 The file does not scan sentence text for 速度, 安全, or 可用性.
-- **Out of scope.** One item per `keptWithPeople` row whose sentence exists, plus each sentence on a `systemSupported: false` step. While `decision` is absent, status is `範圍註記`. The heading is 不在範圍內. The intro says a `範圍註記` row is the map's scope note and is not a closed exclusion. Release-2 and release-3 stories stay in the functional section. `OPEN` questions stay out of this section.
+- **Non-functional requirement.** The array is empty until a quality exists. The Markdown still has the heading. When the array is empty the body is exactly 尚未記錄. The file does not scan sentence text for 速度, 安全, or 可用性.
+- **Out of scope.** The heading is 不在範圍內. It has two sub-lists, then the unsettled notes. 系統不做 is each `systemSupported: false` step, status `已排除`. 本版不做 is each story-map slice after 步行骨架, for steps the system does support. Those stories stay in the functional section as well, with their release name. 範圍註記 is each `keptWithPeople` row whose sentence exists. Absent `decision` stays `範圍註記`, including every seeded row. `OPEN` questions stay out of this section.
 
 The level words `風箏` and `海平面` are the recipe's names for where the item sits on the map. The file says that in one line. The expert did not set a separate level field.
 
@@ -225,7 +231,7 @@ Each slice is one change, verifiable on its own. Slice 1 is the only slice that 
 
 ### Slice 1. Planning file from data the workshop already stores
 
-`planning.ts` plus one line in `buildArtifacts`. No new fields. The non-functional section is the empty sentence. Out-of-scope rows are `範圍註記`.
+`planning.ts` plus one line in `buildArtifacts`. No new fields. The non-functional section is 尚未記錄. Out of scope has 系統不做, 本版不做, and 範圍註記.
 
 Tests in `planning.test.ts`, on both seeded workshops:
 
@@ -236,8 +242,8 @@ Tests in `planning.test.ts`, on both seeded workshops:
 - `SC-midsize` is a test case traced to `A6-2`, and the Markdown names `features/alphorn.feature`.
 - `US-calc` is a `海平面` requirement under `ST-calc`. `ST-fill` is present even though `stories` is empty.
 - A Metropolis user story tagged `OPEN` is `待確認`. A `USER` story on that draft map is `草案`, because `userStoryStatus` checks the tag before the draft flag (`status.ts` lines 23-26) and the map status is `awaiting-confirmation` (`metropolis.ts` line 501).
-- `keptWithPeople` rows appear as `範圍註記`. No release-2 title appears in the out-of-scope section.
-- The non-functional array is empty, and the Markdown contains the empty-section sentence.
+- `keptWithPeople` rows appear as `範圍註記`. A release after 步行骨架 appears under 本版不做 and still appears under 功能需求. 計算新合約的月付 stays out of 本版不做.
+- The non-functional array is empty, and the Markdown contains 尚未記錄.
 - The planted transcript token and passage-body token are absent.
 - A `natural` value that starts with `=` or contains a pipe is escaped.
 
@@ -263,25 +269,15 @@ The new board action, the two icons, `excludeQuestion`, and `questionId` on the 
 
 Tests: tapping the answer removes the question from `openItems` and adds one scope note per sentence id on that map. A map with an empty `sentenceIds` keeps the question and writes no note. Loading the seeded Alphorn board does not exclude anything by itself.
 
-## Open calls
+## Owner's answers
 
-These are the choices this ADR does not lock. The recommendation is the default a later slice will use if the meeting does not overturn it.
+Xavier answered these on 2026-12-16 and approved slice 1.
 
-1. Does 「不在範圍內」 in the company template mean 「the system will not do this」, or 「not in this release」? This ADR uses the first meaning. Later releases stay functional requirements, with the release name on the row. If the template means the second, slice 1's out-of-scope section is the wrong list, and the slice should not merge until this is settled.
+1. Out of scope covers both kinds, in separate sub-lists. 系統不做 is what the system will not do. 本版不做 is what will not be in this release, and may be later. This release is the walking skeleton, 步行骨架.
+2. Unsettled scope notes may be listed under 不在範圍內. Their status is 範圍註記.
+3. When no non-functional requirement is recorded, keep the heading and write 尚未記錄.
 
-2. May a `範圍註記` row, including Metropolis `M3-4` and `M3-5`, appear under the heading 不在範圍內 before anyone marks it `已排除`? This ADR keeps the row, with that status and an intro sentence, so the note is not lost and is not presented as closed. A meeting that treats every row under the heading as a commitment should wait for slice 2, or drop those two Metropolis rows from the section in slice 1.
-
-3. Is an empty 非功能需求 section acceptable in the first file? This ADR prints the heading and the sentence that no quality has been recorded. A template that forbids an empty section has to wait for slice 3, and the expert has to accept at least one quality.
-
-4. 「這一輪不做」 is out of scope for this document, and it does not become a release slice. Say if those items should instead be functional requirements on `第三次釋出`.
-
-5. Must every quality name at least one sentence? This ADR says yes. A workshop-wide quality would name the sentences it constrains. There is no quality with zero sentences.
-
-6. The seeded Alphorn example `EX-midsize`, and scenario `SC-midsize`, will export as `未標同意` until someone sets `agreed`. Say if the sample data should be updated so a demo of the file shows `已同意`. That update is a data change, separate from the builder.
-
-7. The file is Traditional Chinese, and the headings carry the template tokens, as in 用例（UC）. Say if the meeting needs English headings instead.
-
-Slice 1 can merge with calls 4, 5, 6, and 7 left at the defaults. Calls 1, 2, and 3 change what slice 1 is allowed to claim. They should be answered before that slice merges.
+Calls 4 to 7 stay as first written. 「這一輪不做」 is out of scope and does not become a release slice. A quality names at least one sentence. Seeded `EX-midsize` stays `未標同意` until someone sets `agreed`. Headings are Traditional Chinese with the template token, as in 用例（UC）.
 
 ## Consequences
 
@@ -290,4 +286,4 @@ Slice 1 can merge with calls 4, 5, 6, and 7 left at the defaults. Calls 1, 2, an
 - Slice 2 adds an optional `decision` on the scope notes the map already stores. Slice 3 adds an optional `qualities` list. The map screen does not have to draw qualities on the backbone. The planning file is where they are read.
 - `已排除` must stay out of `SETTLED`, or an exclusion will read as an agreed requirement in the summary and the backlog.
 - Pages and a future bot share the builder. A bot-only endpoint would break the static demo, so the builder does not move behind `/api`.
-- The known sentence-acceptance gap remains. Use cases stay `記在句子表` until a sentence has its own agreed flag. This ADR does not add that flag.
+- Use cases stay `記在句子表`. ADR 0002 accepts a proposal on the guide session. This ADR does not add an agreed flag to a stored sentence.

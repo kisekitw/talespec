@@ -41,7 +41,7 @@ export function ArtifactsScreen({ workshop }: { workshop: Workshop }) {
             <ScreenTip
               id="artifacts"
               summary="工作坊結束時，一次下載全部成果；每一項都標著它從哪一句來。"
-              more="內容都從句子表推出，改了句子、地圖或實例對照，這裡會跟著變。CSV 可以直接用試算表打開，或匯入議題追蹤工具。"
+              more="內容都從句子表推出，改了句子、地圖或實例對照，這裡會跟著變。規劃文件給會議貼上。CSV 可以直接用試算表打開，或匯入議題追蹤工具。"
             />
           </div>
         </div>

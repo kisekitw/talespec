@@ -65,7 +65,7 @@ Journeys are in `features/README.md`. Run one:
 node .cursor/skills/verify-talespec/scripts/drive.mjs example-mapping
 ```
 
-Ids: `domain-story`, `story-map`, `example-mapping`, `scenarios`, `traceability`, `mobile-layout`, `sentence-proposal`.
+Ids: `domain-story`, `story-map`, `example-mapping`, `scenarios`, `traceability`, `mobile-layout`, `sentence-proposal`, `planning-export`.
 
 The script reads `.run/server.port`, refuses a non-demo `/api/ai-status`, and opens a new browser context:
 

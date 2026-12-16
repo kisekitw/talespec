@@ -73,7 +73,7 @@ test("a facilitator walks from the story to a traceable scenario", async ({ page
     const { fileName, files } = await downloadExport(page);
     expect(fileName).toMatch(/^talespec-alphorn-\d{8}\.zip$/);
     expect(Object.keys(files).sort()).toEqual(
-      ["backlog.csv", "backlog.md", "features/alphorn.feature", "glossary.md", "summary.md", "trace.csv"].sort(),
+      ["backlog.csv", "backlog.md", "features/alphorn.feature", "glossary.md", "planning.md", "summary.md", "trace.csv"].sort(),
     );
     expect(files["features/alphorn.feature"]).toContain("@A6-2");
     expect(files["trace.csv"]).toContain("SC-midsize");

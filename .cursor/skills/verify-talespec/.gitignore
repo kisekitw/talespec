@@ -1,2 +1,4 @@
 .run/
-evidence/
+evidence/*
+!evidence/planning-export/
+!evidence/planning-export/planning.md
