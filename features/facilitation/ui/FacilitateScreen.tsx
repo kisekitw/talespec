@@ -8,9 +8,9 @@ import { SentenceTable } from "@/features/domain-story/ui/SentenceTable";
 import { useWorkshops } from "@/features/workshop/ui/workshop-context";
 import { reviewGrammar, sentenceGloss } from "@/features/domain-story/domain/grammar";
 import { linksFrom } from "@/features/domain-story/domain/hierarchy";
-import { appendDraftSentence } from "@/features/domain-story/domain/drafting";
 import { facilitatorContext } from "@/features/requirement-sources/domain/review";
-import { toSentenceDraft } from "@/features/facilitation/domain/proposal";
+import { decideProposal, receiveLiveProposals, type ProposalDecision } from "@/features/facilitation/application/guide-session";
+import type { GuideSession, SentenceProposal } from "@/features/facilitation/domain/guide-session";
 import { blankStory, guideOpening, guideReply } from "@/features/facilitation/application/demo-host";
 import { FACILITATION_PHASES, type FacilitationPhase, type Suggestion } from "@/features/facilitation/domain/phase";
 import {
@@ -20,11 +20,12 @@ import {
   type SharpenResult,
 } from "@/features/facilitation/application/writing-helpers";
 import { answerStoryMap, openStoryMap, type StoryMapSession } from "@/features/story-map/application/map-facilitation";
+import { PendingProposals } from "@/features/facilitation/ui/PendingProposals";
 import { VoiceControl } from "@/features/facilitation/ui/VoiceControl";
 import { useFacilitatorGateway } from "@/features/facilitation/ui/facilitation-services";
 import type { DomainStory } from "@/features/domain-story/domain/model";
 import type { Workshop } from "@/features/workshop/domain/workshop";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 type Bubble = { id: string; role: "moderator" | "expert"; text: string };
 
@@ -37,6 +38,8 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
   const [guiding, setGuiding] = useState(false);
   const [step, setStep] = useState(0);
   const [picture, setPicture] = useState<DomainStory>(selected);
+  const [proposals, setProposals] = useState<SentenceProposal[]>([]);
+  const sessionRef = useRef<GuideSession>({ story: selected, proposals: [] });
   const [bubbles, setBubbles] = useState<Bubble[]>(
     workshop.transcript.map((message) => ({ id: message.id, role: message.role, text: message.text })),
   );
@@ -67,7 +70,22 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
     };
   }, [gateway]);
 
+  useEffect(() => {
+    sessionRef.current = { story: picture, proposals };
+  }, [picture, proposals]);
+
+  function remember(next: GuideSession) {
+    sessionRef.current = next;
+    setPicture(next.story);
+    setProposals(next.proposals);
+  }
+
+  function apply(decision: ProposalDecision) {
+    remember(decideProposal(sessionRef.current, decision));
+  }
+
   const shown = guiding ? picture : selected;
+  const pending = proposals.filter((proposal) => proposal.status === "proposed");
   const notes = useMemo(() => reviewGrammar(shown), [shown]);
 
   /**
@@ -81,6 +99,7 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
     setStep(0);
     setPhase(opening.phase);
     setPicture(blankStory(focus));
+    setProposals([]);
     setStoryId(focus.id);
     setSuggestions(opening.suggestions);
     setMapSession(null);
@@ -124,6 +143,7 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
   function stopGuide() {
     setGuiding(false);
     setPicture(selected);
+    setProposals([]);
     setSuggestions([]);
     setMapSession(null);
     setMapProgress("");
@@ -134,6 +154,7 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
   function startMap() {
     const opened = openStoryMap(workshop);
     setPicture(selected);
+    setProposals([]);
     showMapTurn(opened.session, opened.say, opened.suggestions, opened.progress);
   }
 
@@ -148,9 +169,17 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
     const started = guiding ? null : startGuide();
     const activePhase = started ? started.phase : phase;
     const history = started ? started.history : bubbles;
-    const base = guiding ? picture : blankStory(focus);
+    let story = guiding ? picture : blankStory(focus);
+    let pendingNow = guiding ? proposals : [];
     const currentStep = guiding ? step : 0;
     setBubbles((current) => [...(started ? history : current), expertBubble]);
+
+    if (live && liveAvailable && activePhase !== "map" && !mapSession) {
+      const decided = decideProposal({ story, proposals: pendingNow }, { kind: "acceptReply", text: trimmed });
+      story = decided.story;
+      pendingNow = decided.proposals;
+      remember(decided);
+    }
 
     if (mapSession) {
       const next = answerStoryMap(workshop, mapSession, trimmed);
@@ -164,7 +193,7 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
         const turn = await gateway.facilitate({
           workshopTitle: workshop.title,
           storyTitle: shown.title,
-          sentences: base.sentences.map((sentence) => sentenceGloss(base, sentence)),
+          sentences: story.sentences.map((sentence) => sentenceGloss(story, sentence)),
           phase: activePhase,
           messages: [...history, expertBubble].map((bubble) => ({
             role: bubble.role === "expert" ? ("user" as const) : ("assistant" as const),
@@ -173,9 +202,7 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
           sources: facilitatorContext(workshop),
         });
         if (turn) {
-          let next = base;
-          for (const proposal of turn.proposals) next = appendDraftSentence(next, toSentenceDraft(proposal));
-          setPicture(next);
+          remember(receiveLiveProposals({ story, proposals: pendingNow }, turn.proposals, () => crypto.randomUUID()));
           setGuiding(true);
           setBubbles((current) => [...current, { id: `m-${Date.now()}`, role: "moderator", text: turn.say }]);
           setSuggestions([]);
@@ -194,6 +221,7 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
       const opened = openStoryMap(workshop);
       setStep(reply.step);
       setPicture(reply.story);
+      setProposals([]);
       showMapTurn(opened.session, opened.say, opened.suggestions, opened.progress);
       return;
     }
@@ -201,6 +229,7 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
     setStep(reply.step);
     setPhase(reply.phase);
     setPicture(reply.story);
+    setProposals([]);
     setSuggestions(reply.suggestions);
     setBubbles((current) => [...current, { id: `m-${Date.now()}`, role: "moderator", text: reply.say }]);
     if (reply.done) {
@@ -266,6 +295,17 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
             </p>
           ))}
         </div>
+        <PendingProposals
+          proposals={proposals}
+          onAccept={(id) => apply({ kind: "accept", proposalId: id })}
+          onReject={(id) => apply({ kind: "reject", proposalId: id })}
+          onEdit={(id, natural) => {
+            const current = sessionRef.current.proposals.find((proposal) => proposal.id === id);
+            if (!current) return;
+            apply({ kind: "edit", proposalId: id, draft: { ...current.draft, natural } });
+          }}
+          onAcceptAll={() => apply({ kind: "acceptAll" })}
+        />
         {suggestions.length ? (
           <div className="mt-3 flex flex-col gap-2">
             {suggestions.map((suggestion) => (
@@ -370,11 +410,13 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
         </form>
       </section>
       <section className="space-y-3 lg:sticky lg:top-24 lg:max-h-[calc(100vh-12rem)] lg:overflow-auto">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="選擇故事">
           {workshop.stories.map((story) => (
             <button
               key={story.id}
               type="button"
+              aria-label={`選擇故事：${story.title}`}
+              aria-current={story.id === (guiding ? focus.id : storyId) ? "true" : undefined}
               onClick={() => {
                 setStoryId(story.id);
                 if (!guiding) setPicture(story);
@@ -436,7 +478,17 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
         <details className="rounded-3xl border border-slate-200 bg-white p-4">
           <summary className="cursor-pointer text-sm">句子表（依據）</summary>
           <div className="mt-3">
-            <SentenceTable story={shown} />
+            <SentenceTable
+              story={shown}
+              pending={pending.map((proposal) => ({
+                id: proposal.id,
+                actorName: proposal.draft.actorName,
+                verb: proposal.draft.verb,
+                objectName: proposal.draft.objectName,
+                receiverName: proposal.draft.receiverName,
+                natural: proposal.draft.natural,
+              }))}
+            />
           </div>
         </details>
       </section>

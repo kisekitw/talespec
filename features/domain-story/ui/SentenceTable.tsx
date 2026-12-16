@@ -1,7 +1,16 @@
 import { actorOf, objectOf, sentenceGloss } from "@/features/domain-story/domain/grammar";
 import type { DomainStory } from "@/features/domain-story/domain/model";
 
-export function SentenceTable({ story }: { story: DomainStory }) {
+export type PendingSentenceRow = {
+  id: string;
+  actorName: string;
+  verb: string;
+  objectName: string;
+  receiverName?: string;
+  natural: string;
+};
+
+export function SentenceTable({ story, pending = [] }: { story: DomainStory; pending?: PendingSentenceRow[] }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[720px] border-collapse text-left text-sm">
@@ -40,6 +49,16 @@ export function SentenceTable({ story }: { story: DomainStory }) {
               </tr>
             );
           })}
+          {pending.map((sentence) => (
+            <tr key={sentence.id} data-testid="pending-sentence" data-state="proposed" className="border-b border-slate-100 text-slate-400">
+              <td className="py-2 pr-3">—</td>
+              <td className="py-2 pr-3">{sentence.actorName}</td>
+              <td className="py-2 pr-3">{sentence.verb}</td>
+              <td className="py-2 pr-3">{sentence.objectName}</td>
+              <td className="py-2 pr-3">{sentence.receiverName ? `給 ${sentence.receiverName}` : "—"}</td>
+              <td className="py-2">{sentence.natural}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
       <p className="mt-2 text-sm text-slate-500">{story.sentences.map((sentence) => sentenceGloss(story, sentence)).join(" ／ ")}</p>

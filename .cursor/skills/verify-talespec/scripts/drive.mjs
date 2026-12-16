@@ -10,7 +10,7 @@ const expect = baseExpect.configure({ timeout: 15_000 });
 const skillDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const runDir = path.join(skillDir, ".run");
 
-const FEATURES = ["domain-story", "story-map", "example-mapping", "scenarios", "traceability"];
+const FEATURES = ["domain-story", "story-map", "example-mapping", "scenarios", "traceability", "mobile-layout", "sentence-proposal"];
 
 const journeys = {
   "domain-story": driveDomainStory,
@@ -18,6 +18,8 @@ const journeys = {
   "example-mapping": driveExampleMapping,
   scenarios: driveScenarios,
   traceability: driveTraceability,
+  "mobile-layout": driveMobileLayout,
+  "sentence-proposal": driveSentenceProposal,
 };
 
 async function main() {
@@ -102,8 +104,8 @@ async function launchBrowser() {
   }
 }
 
-async function shot(page, evidenceDir, notes, name) {
-  await page.screenshot({ path: path.join(evidenceDir, name), fullPage: true });
+async function shot(page, evidenceDir, notes, name, fullPage = true) {
+  await page.screenshot({ path: path.join(evidenceDir, name), fullPage });
   notes.screenshots.push(name);
 }
 
@@ -142,6 +144,38 @@ async function workshopsFromPage(page) {
   return parsed;
 }
 
+async function driveMobileLayout(page, notes, evidenceDir) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "工作區" })).toBeVisible();
+  const nav = page.getByRole("navigation", { name: "工作區" });
+  const menu = page.getByRole("button", { name: "選單", exact: true });
+  await expect(nav).toBeHidden();
+  await expect(menu).toBeVisible();
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  const homeOverflow = await overflow();
+  if (homeOverflow > 0) throw new Error(`home page is ${homeOverflow}px wider than the viewport`);
+  await shot(page, evidenceDir, notes, "home.png");
+  check(notes, "home sidebar is collapsed and the page does not overflow");
+
+  await menu.click();
+  await expect(nav).toBeVisible();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await shot(page, evidenceDir, notes, "menu-open.png");
+  check(notes, "選單 opens the sidebar");
+
+  await nav.getByRole("link", { name: "故事地圖", exact: true }).click();
+  await expect(page).toHaveURL(/\/w\/metropolis\/map$/);
+  await expect(page.getByTestId("map-screen")).toBeVisible();
+  await expect(nav).toBeHidden();
+  const mapOverflow = await overflow();
+  if (mapOverflow > 0) throw new Error(`story map page is ${mapOverflow}px wider than the viewport`);
+  await shot(page, evidenceDir, notes, "story-map.png");
+  check(notes, "story map stays inside the phone width");
+  notes.endState = "At 390×844 the home sidebar is collapsed, 選單 opens it, and neither home nor the story map widens the page.";
+}
+
 async function driveDomainStory(page, notes, evidenceDir) {
   await openFromHome(page, notes, evidenceDir, "大都會電影院");
   await page.getByRole("button", { name: "從頭示範引導" }).click();
@@ -152,7 +186,9 @@ async function driveDomainStory(page, notes, evidenceDir) {
     await page.getByTestId("suggestion").first().click();
   }
   await expect(chat).toContainText("第 4 句");
+  // Every phase label stays in the list. The current step is the one marked.
   await expect(page.getByTestId("phase-indicator")).toContainText("約定範圍");
+  await expect(page.getByTestId("phase-indicator").locator("[aria-current='step']")).toContainText("主要情境");
   await expect(page.getByTestId("pictogram")).toBeVisible();
   await page.locator("summary").filter({ hasText: "句子表（依據）" }).click();
   const table = page.getByRole("table");
@@ -177,7 +213,10 @@ async function driveDomainStory(page, notes, evidenceDir) {
 
   await openView(page, "重述");
   await expect(page.getByTestId("replay-screen")).toBeVisible();
-  await page.getByRole("button", { name: "售票，順利的一條路" }).click();
+  // Three controls show this title: the story switcher, the outline, and the
+  // breadcrumb. Each has its own accessible name. The switcher is the one
+  // this step uses.
+  await page.getByRole("button", { name: "選擇故事：售票，順利的一條路", exact: true }).click();
   for (let step = 0; step < 4; step += 1) {
     await page.getByRole("button", { name: "下一句" }).click();
   }
@@ -337,6 +376,43 @@ async function driveTraceability(page, notes, evidenceDir) {
   await writeFile(path.join(evidenceDir, "storage.json"), `${JSON.stringify(notes.storage, null, 2)}\n`);
   check(notes, "clicking the scenario card selects it and updates the URL");
   notes.endState = "Alphorn trace opens with one selected sentence card (第 2 句) and related scenario 中型車合約的月付; clicking that scenario selects it and puts it in the URL.";
+}
+
+async function driveSentenceProposal(page, notes, evidenceDir) {
+  const ticket = { actorName: "收銀員", verb: "印出", objectName: "電影票", natural: "收銀員印出電影票。" };
+  await page.route("**/api/ai-status", (route) => route.fulfill({ json: { mode: "live", provider: "test", note: "" } }));
+  await page.route("**/api/facilitate", (route) =>
+    route.fulfill({
+      json: { mode: "live", say: "第 1 句：收銀員印出電影票。這樣對嗎？", proposals: [ticket] },
+    }),
+  );
+  await openFromHome(page, notes, evidenceDir, "大都會電影院");
+  const toggle = page.getByLabel("改由模型主持");
+  await expect(toggle).toBeEnabled();
+  await toggle.check();
+  await page.getByLabel("跟主持人說").fill("客人來買票。");
+  await page.getByRole("button", { name: "送出", exact: true }).click();
+  const pending = page.getByTestId("sentence-proposal");
+  await expect(pending).toHaveAttribute("data-state", "proposed");
+  await expect(page.getByRole("button", { name: "畫上這句" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "全部畫上" })).toHaveCount(0);
+  await expect(page.getByTestId("pictogram")).not.toContainText("印出");
+  await shot(page, evidenceDir, notes, "pending-desktop.png");
+  await page.setViewportSize({ width: 390, height: 844 });
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  if (overflow > 1) throw new Error(`phone page is ${overflow}px wider than the viewport`);
+  await pending.scrollIntoViewIfNeeded();
+  await shot(page, evidenceDir, notes, "pending-phone.png", false);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole("button", { name: "畫上這句" }).click();
+  await expect(pending).toHaveCount(0);
+  await expect(page.getByTestId("pictogram")).toContainText("印出");
+  await shot(page, evidenceDir, notes, "accepted-desktop.png");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByTestId("pictogram").scrollIntoViewIfNeeded();
+  await shot(page, evidenceDir, notes, "accepted-phone.png", false);
+  check(notes, "a faded proposal is accepted with the check icon on desktop and on a phone");
+  notes.endState = "Live proposal 收銀員印出電影票 stays off the picture until 畫上這句, then the pictogram shows 印出. Phone width does not overflow.";
 }
 
 main().catch((error) => {
