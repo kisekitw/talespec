@@ -9,13 +9,14 @@ import {
   GitBranch,
   LayoutGrid,
   Map,
+  Menu,
   MessageSquare,
   Play,
   RotateCcw,
   Table2,
 } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 
 const views = [
@@ -35,18 +36,46 @@ export function Chrome({ workshopId, children }: { workshopId?: string; children
   const current = workshops.find((workshop) => workshop.id === workshopId) ?? workshops[0];
   const viewId = pathname.split("/").at(-1);
   const view = views.find((item) => item.id === viewId);
+  const [navOpen, setNavOpen] = useState(false);
+  const [navPath, setNavPath] = useState(pathname);
+  if (pathname !== navPath) {
+    setNavPath(pathname);
+    setNavOpen(false);
+  }
+
+  useEffect(() => {
+    if (!navOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setNavOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [navOpen]);
 
   return (
     <div className="flex h-screen bg-slate-50 text-slate-900">
-      <aside className="flex w-60 shrink-0 flex-col border-r border-slate-200 bg-white">
-        <Link href="/" className="flex items-center gap-2 border-b border-slate-200 px-4 py-4">
+      {navOpen ? (
+        <button
+          type="button"
+          className="fixed inset-0 z-30 bg-slate-900/40 md:hidden"
+          aria-label="關閉選單"
+          onClick={() => setNavOpen(false)}
+        />
+      ) : null}
+      <aside
+        className={cn(
+          "w-60 shrink-0 flex-col border-r border-slate-200 bg-white",
+          navOpen ? "flex max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40" : "hidden md:flex",
+        )}
+      >
+        <Link href="/" className="flex items-center gap-2 border-b border-slate-200 px-4 py-4" onClick={() => setNavOpen(false)}>
           <TalespecMark className="h-8 w-8 shrink-0" />
           <span>
             <span className="block text-sm font-semibold leading-4">Talespec</span>
             <span className="text-xs text-slate-500">領域故事</span>
           </span>
         </Link>
-        <nav className="flex flex-1 flex-col gap-0.5 p-2" aria-label="工作區">
+        <nav id="workspace-nav" className="flex flex-1 flex-col gap-0.5 p-2" aria-label="工作區">
           {views.map((item) => {
             const href = current ? `/w/${current.id}/${item.id}` : "/";
             const active = pathname === href;
@@ -56,6 +85,7 @@ export function Chrome({ workshopId, children }: { workshopId?: string; children
                 key={item.id}
                 href={href}
                 aria-current={active ? "page" : undefined}
+                onClick={() => setNavOpen(false)}
                 className={cn(
                   "flex items-center gap-2 rounded-md px-2.5 py-2 text-sm",
                   active ? "bg-blue-50 font-medium text-[#175CD3]" : "text-slate-700 hover:bg-slate-100",
@@ -70,29 +100,39 @@ export function Chrome({ workshopId, children }: { workshopId?: string; children
         <p className="border-t border-slate-200 px-4 py-3 text-xs text-slate-400">示範模式 · 不需金鑰</p>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center gap-3 border-b border-slate-200 bg-white px-4">
-          <nav className="flex min-w-0 items-center gap-1 text-sm text-slate-500" aria-label="麵包屑">
-            <Link href="/" className="hover:text-slate-800">Talespec</Link>
+        <header className="flex h-14 items-center gap-3 border-b border-slate-200 bg-white px-4 max-md:h-auto max-md:flex-wrap max-md:py-2">
+          <button
+            type="button"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 text-slate-700 md:hidden"
+            aria-label="選單"
+            aria-expanded={navOpen}
+            aria-controls="workspace-nav"
+            onClick={() => setNavOpen((open) => !open)}
+          >
+            <Menu className="h-4 w-4" />
+          </button>
+          <nav className="flex min-w-0 items-center gap-1 text-sm text-slate-500 max-md:flex-1 max-md:overflow-hidden" aria-label="麵包屑">
+            <Link href="/" className="hover:text-slate-800 max-md:shrink-0">Talespec</Link>
             {current ? (
               <>
-                <span>/</span>
-                <span className="truncate text-slate-800">{current.title}</span>
+                <span className="max-md:shrink-0">/</span>
+                <span className="truncate text-slate-800 max-md:min-w-0">{current.title}</span>
               </>
             ) : null}
             {view ? (
               <>
-                <span>/</span>
-                <span className="text-slate-800">{view.label}</span>
+                <span className="max-md:shrink-0">/</span>
+                <span className="text-slate-800 max-md:shrink-0 max-md:whitespace-nowrap">{view.label}</span>
               </>
             ) : null}
           </nav>
-          <div className="ml-auto flex items-center gap-2">
-            <label className="text-xs text-slate-500" htmlFor="workspace">
+          <div className="ml-auto flex items-center gap-2 max-md:ml-0 max-md:w-full max-md:min-w-0">
+            <label className="text-xs text-slate-500 max-md:shrink-0 max-md:whitespace-nowrap" htmlFor="workspace">
               工作區
             </label>
             <select
               id="workspace"
-              className="h-8 rounded-md border border-slate-200 bg-white px-2 text-sm"
+              className="h-8 rounded-md border border-slate-200 bg-white px-2 text-sm max-md:min-w-0 max-md:flex-1"
               value={current?.id ?? ""}
               onChange={(event) => {
                 const next = event.target.value;
@@ -106,7 +146,7 @@ export function Chrome({ workshopId, children }: { workshopId?: string; children
                 </option>
               ))}
             </select>
-            <button type="button" onClick={reset} className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-200 px-2 text-xs text-slate-600 hover:bg-slate-50">
+            <button type="button" onClick={reset} className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-200 px-2 text-xs text-slate-600 hover:bg-slate-50 max-md:shrink-0 max-md:whitespace-nowrap">
               <RotateCcw className="h-3.5 w-3.5" />
               重設
             </button>

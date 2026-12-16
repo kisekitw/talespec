@@ -51,7 +51,7 @@ It passes only when all of these are true. `doctor: ok` is the last summary line
 
 - `.run/server.pid` is alive.
 - Something listening on the recorded port is that pid or a descendant. Any other occupant is not this server. Do not kill it.
-- `.next/BUILD_ID` equals the build id written at launch, and the home HTML contains `<!--` that id `-->` immediately after `<!DOCTYPE html>`. Chunk URLs are content hashes under `/_next/static/chunks/` and do not carry this id.
+- `.next/BUILD_ID` equals the build id written at launch, and the home document starts with `<!DOCTYPE html><!--` that id `-->`. Next.js writes the comment with `escapeBuildId`: the first 24 characters, and every `-` turned into `_`, so a hyphen cannot end the comment. The file on disk keeps the raw id. A search for the raw id misses every build whose id contains `-`. Chunk URLs are content hashes under `/_next/static/chunks/` and do not carry this id.
 - `GET /api/ai-status` is JSON with `mode` `demo`. The script prints `mode` and `provider` only. A static export has no `/api` route; doctor fails closed on that, which is correct for this launch. The Pages site is demo-only in the browser and is not this server.
 - The home document contains 工作區.
 
@@ -65,11 +65,11 @@ Journeys are in `features/README.md`. Run one:
 node .cursor/skills/verify-talespec/scripts/drive.mjs example-mapping
 ```
 
-Ids: `domain-story`, `story-map`, `example-mapping`, `scenarios`, `traceability`.
+Ids: `domain-story`, `story-map`, `example-mapping`, `scenarios`, `traceability`, `mobile-layout`.
 
 The script reads `.run/server.port`, refuses a non-demo `/api/ai-status`, and opens a new browser context:
 
-- locale `zh-TW`, viewport 1440×900, the same as `playwright.config.ts`
+- locale `zh-TW`, viewport 1440×900, the same as `playwright.config.ts` (`mobile-layout` then sets 390×844)
 - `addInitScript` removes `talespec-v2` and `talespec-ui` once per context (a `sessionStorage` flag stops a reload from clearing the save)
 - home → the workshop card's 打開 → the sidebar link in `navigation` named 工作區
 

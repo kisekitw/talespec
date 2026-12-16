@@ -10,7 +10,7 @@ const expect = baseExpect.configure({ timeout: 15_000 });
 const skillDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const runDir = path.join(skillDir, ".run");
 
-const FEATURES = ["domain-story", "story-map", "example-mapping", "scenarios", "traceability"];
+const FEATURES = ["domain-story", "story-map", "example-mapping", "scenarios", "traceability", "mobile-layout"];
 
 const journeys = {
   "domain-story": driveDomainStory,
@@ -18,6 +18,7 @@ const journeys = {
   "example-mapping": driveExampleMapping,
   scenarios: driveScenarios,
   traceability: driveTraceability,
+  "mobile-layout": driveMobileLayout,
 };
 
 async function main() {
@@ -142,6 +143,38 @@ async function workshopsFromPage(page) {
   return parsed;
 }
 
+async function driveMobileLayout(page, notes, evidenceDir) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "工作區" })).toBeVisible();
+  const nav = page.getByRole("navigation", { name: "工作區" });
+  const menu = page.getByRole("button", { name: "選單", exact: true });
+  await expect(nav).toBeHidden();
+  await expect(menu).toBeVisible();
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  const homeOverflow = await overflow();
+  if (homeOverflow > 0) throw new Error(`home page is ${homeOverflow}px wider than the viewport`);
+  await shot(page, evidenceDir, notes, "home.png");
+  check(notes, "home sidebar is collapsed and the page does not overflow");
+
+  await menu.click();
+  await expect(nav).toBeVisible();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await shot(page, evidenceDir, notes, "menu-open.png");
+  check(notes, "選單 opens the sidebar");
+
+  await nav.getByRole("link", { name: "故事地圖", exact: true }).click();
+  await expect(page).toHaveURL(/\/w\/metropolis\/map$/);
+  await expect(page.getByTestId("map-screen")).toBeVisible();
+  await expect(nav).toBeHidden();
+  const mapOverflow = await overflow();
+  if (mapOverflow > 0) throw new Error(`story map page is ${mapOverflow}px wider than the viewport`);
+  await shot(page, evidenceDir, notes, "story-map.png");
+  check(notes, "story map stays inside the phone width");
+  notes.endState = "At 390×844 the home sidebar is collapsed, 選單 opens it, and neither home nor the story map widens the page.";
+}
+
 async function driveDomainStory(page, notes, evidenceDir) {
   await openFromHome(page, notes, evidenceDir, "大都會電影院");
   await page.getByRole("button", { name: "從頭示範引導" }).click();
@@ -152,7 +185,9 @@ async function driveDomainStory(page, notes, evidenceDir) {
     await page.getByTestId("suggestion").first().click();
   }
   await expect(chat).toContainText("第 4 句");
+  // Every phase label stays in the list. The current step is the one marked.
   await expect(page.getByTestId("phase-indicator")).toContainText("約定範圍");
+  await expect(page.getByTestId("phase-indicator").locator("[aria-current='step']")).toContainText("主要情境");
   await expect(page.getByTestId("pictogram")).toBeVisible();
   await page.locator("summary").filter({ hasText: "句子表（依據）" }).click();
   const table = page.getByRole("table");
@@ -177,7 +212,10 @@ async function driveDomainStory(page, notes, evidenceDir) {
 
   await openView(page, "重述");
   await expect(page.getByTestId("replay-screen")).toBeVisible();
-  await page.getByRole("button", { name: "售票，順利的一條路" }).click();
+  // Three controls show this title: the story switcher, the outline, and the
+  // breadcrumb. Each has its own accessible name. The switcher is the one
+  // this step uses.
+  await page.getByRole("button", { name: "選擇故事：售票，順利的一條路", exact: true }).click();
   for (let step = 0; step < 4; step += 1) {
     await page.getByRole("button", { name: "下一句" }).click();
   }

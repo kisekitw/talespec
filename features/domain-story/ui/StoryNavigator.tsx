@@ -32,7 +32,13 @@ export function StoryNavigator({
         {crumbs.map((crumb, index) => (
           <span key={`${crumb.label}-${index}`} className="inline-flex items-center gap-1">
             {index > 0 ? <span className="text-slate-400">/</span> : null}
-            <button type="button" className="text-[#175CD3] hover:underline" onClick={() => onOpen(crumb.storyId)}>
+            <button
+              type="button"
+              className="text-[#175CD3] hover:underline"
+              aria-label={`故事層級：${crumb.label}`}
+              aria-current={index === crumbs.length - 1 ? "page" : undefined}
+              onClick={() => onOpen(crumb.storyId)}
+            >
               {crumb.label}
             </button>
           </span>
@@ -46,7 +52,13 @@ export function StoryNavigator({
               .filter((item) => !parentLink(workshop, item.id))
               .map((coarse) => (
                 <li key={coarse.id}>
-                  <button type="button" className={`text-left ${coarse.id === storyId ? "font-semibold text-[#175CD3]" : ""}`} onClick={() => onOpen(coarse.id)}>
+                  <button
+                    type="button"
+                    className={`text-left ${coarse.id === storyId ? "font-semibold text-[#175CD3]" : ""}`}
+                    aria-label={`故事大綱：${coarse.title}`}
+                    aria-current={coarse.id === storyId ? "true" : undefined}
+                    onClick={() => onOpen(coarse.id)}
+                  >
                     {coarse.title}
                   </button>
                   <ul className="ml-3 mt-1 space-y-1">
@@ -56,7 +68,13 @@ export function StoryNavigator({
                       .filter((item) => item)
                       .map((child) => (
                         <li key={child!.id}>
-                          <button type="button" className={`text-left ${child!.id === storyId ? "font-semibold text-[#175CD3]" : "text-slate-700"}`} onClick={() => onOpen(child!.id)}>
+                          <button
+                            type="button"
+                            className={`text-left ${child!.id === storyId ? "font-semibold text-[#175CD3]" : "text-slate-700"}`}
+                            aria-label={`故事大綱：${child!.title}`}
+                            aria-current={child!.id === storyId ? "true" : undefined}
+                            onClick={() => onOpen(child!.id)}
+                          >
                             {child!.title}
                           </button>
                         </li>
