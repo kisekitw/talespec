@@ -10,7 +10,7 @@ const expect = baseExpect.configure({ timeout: 15_000 });
 const skillDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const runDir = path.join(skillDir, ".run");
 
-const FEATURES = ["domain-story", "story-map", "example-mapping", "scenarios", "traceability"];
+const FEATURES = ["domain-story", "story-map", "example-mapping", "scenarios", "traceability", "mobile-layout"];
 
 const journeys = {
   "domain-story": driveDomainStory,
@@ -18,6 +18,7 @@ const journeys = {
   "example-mapping": driveExampleMapping,
   scenarios: driveScenarios,
   traceability: driveTraceability,
+  "mobile-layout": driveMobileLayout,
 };
 
 async function main() {
@@ -140,6 +141,38 @@ async function workshopsFromPage(page) {
     throw new Error("talespec-v2 is not a workshop array");
   }
   return parsed;
+}
+
+async function driveMobileLayout(page, notes, evidenceDir) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "工作區" })).toBeVisible();
+  const nav = page.getByRole("navigation", { name: "工作區" });
+  const menu = page.getByRole("button", { name: "選單", exact: true });
+  await expect(nav).toBeHidden();
+  await expect(menu).toBeVisible();
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  const homeOverflow = await overflow();
+  if (homeOverflow > 0) throw new Error(`home page is ${homeOverflow}px wider than the viewport`);
+  await shot(page, evidenceDir, notes, "home.png");
+  check(notes, "home sidebar is collapsed and the page does not overflow");
+
+  await menu.click();
+  await expect(nav).toBeVisible();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await shot(page, evidenceDir, notes, "menu-open.png");
+  check(notes, "選單 opens the sidebar");
+
+  await nav.getByRole("link", { name: "故事地圖", exact: true }).click();
+  await expect(page).toHaveURL(/\/w\/metropolis\/map$/);
+  await expect(page.getByTestId("map-screen")).toBeVisible();
+  await expect(nav).toBeHidden();
+  const mapOverflow = await overflow();
+  if (mapOverflow > 0) throw new Error(`story map page is ${mapOverflow}px wider than the viewport`);
+  await shot(page, evidenceDir, notes, "story-map.png");
+  check(notes, "story map stays inside the phone width");
+  notes.endState = "At 390×844 the home sidebar is collapsed, 選單 opens it, and neither home nor the story map widens the page.";
 }
 
 async function driveDomainStory(page, notes, evidenceDir) {

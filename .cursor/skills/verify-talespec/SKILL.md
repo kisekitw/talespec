@@ -65,11 +65,11 @@ Journeys are in `features/README.md`. Run one:
 node .cursor/skills/verify-talespec/scripts/drive.mjs example-mapping
 ```
 
-Ids: `domain-story`, `story-map`, `example-mapping`, `scenarios`, `traceability`.
+Ids: `domain-story`, `story-map`, `example-mapping`, `scenarios`, `traceability`, `mobile-layout`.
 
 The script reads `.run/server.port`, refuses a non-demo `/api/ai-status`, and opens a new browser context:
 
-- locale `zh-TW`, viewport 1440×900, the same as `playwright.config.ts`
+- locale `zh-TW`, viewport 1440×900, the same as `playwright.config.ts` (`mobile-layout` then sets 390×844)
 - `addInitScript` removes `talespec-v2` and `talespec-ui` once per context (a `sessionStorage` flag stops a reload from clearing the save)
 - home → the workshop card's 打開 → the sidebar link in `navigation` named 工作區
 

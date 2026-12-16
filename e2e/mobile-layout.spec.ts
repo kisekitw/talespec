@@ -21,7 +21,7 @@ test("a phone collapses the sidebar and keeps every screen within the viewport",
   await expect(page.getByRole("heading", { name: "工作區" })).toBeVisible();
 
   const nav = page.getByRole("navigation", { name: "工作區" });
-  const menu = page.getByRole("button", { name: "選單" });
+  const menu = page.getByRole("button", { name: "選單", exact: true });
   await expect(nav).toBeHidden();
   await expect(menu).toBeVisible();
   await expect(menu).toHaveAttribute("aria-expanded", "false");
@@ -69,7 +69,7 @@ test("a phone collapses the sidebar and keeps every screen within the viewport",
   for (const [view, name] of views) {
     await test.step(name, async () => {
       await page.goto(`/w/alphorn/${view}`);
-      await expect(page.getByRole("button", { name: "選單" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "選單", exact: true })).toBeVisible();
       await expect(page.getByRole("navigation", { name: "工作區" })).toBeHidden();
       expect(await pageOverflow(page), name).toBeLessThanOrEqual(0);
     });
@@ -80,7 +80,7 @@ test("desktop keeps the sidebar open", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "工作區" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "工作區" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "選單" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "選單", exact: true })).toBeHidden();
   const aside = await page.locator("aside").boundingBox();
   expect(aside?.x).toBe(0);
   expect(aside?.width).toBe(240);
