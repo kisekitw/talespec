@@ -1,4 +1,5 @@
 import { csv, oneLine, stamp, table } from "@/features/artifacts/domain/format";
+import { buildPlanningDocument } from "@/features/artifacts/domain/planning";
 import {
   exampleStatus,
   isSettled,
@@ -159,6 +160,7 @@ export function buildSummary(workshop: Workshop, now: Date): ArtifactFile {
     "",
     "## 檔案",
     "",
+    "- planning.md：規劃文件。用例、驗收條件、測試案例、功能需求、非功能需求，以及不在範圍內的項目，每一項標著來源句子。",
     "- backlog.md、backlog.csv：依釋出排序的待辦，每一項標著狀態、來源句子與需求來源。",
     "- glossary.md：通用語言，角色、系統與工作物件，以及第一次出現的句子。",
     `- features/${workshop.id}.feature：Gherkin 情境，標籤指回句子與需求來源。`,
@@ -337,7 +339,7 @@ export function buildTraceIndex(workshop: Workshop): ArtifactFile {
 
 /** Everything a finished workshop hands over, in reading order. */
 export function buildArtifacts(workshop: Workshop, now: Date): ArtifactFile[] {
-  return [buildSummary(workshop, now), ...buildBacklog(workshop), buildGlossary(workshop), buildFeatureFile(workshop), buildTraceIndex(workshop)];
+  return [buildSummary(workshop, now), buildPlanningDocument(workshop, now), ...buildBacklog(workshop), buildGlossary(workshop), buildFeatureFile(workshop), buildTraceIndex(workshop)];
 }
 
 /** talespec-alphorn-20261209.zip */

@@ -46,6 +46,7 @@ describe.each(workshops.map((workshop) => [workshop.id, workshop] as const))("ar
   it("produce the summary, backlog, glossary, feature file, and trace index", () => {
     expect(buildArtifacts(workshop, now).map((file) => file.path)).toEqual([
       "summary.md",
+      "planning.md",
       "backlog.md",
       "backlog.csv",
       "glossary.md",

@@ -17,5 +17,6 @@ The browser starts empty (`talespec-v2` and `talespec-ui` removed once). The scr
 | `traceability` | 追溯 | One sentence card is selected and 中型車合約的月付 is related; clicking the scenario selects it |
 | `mobile-layout` | 工作區 shell at 390×844 | The sidebar is collapsed, 選單 opens it, and home plus 故事地圖 do not widen the page |
 | `sentence-proposal` | 引導, live proposal | A faded sentence stays off the picture until 畫上這句; desktop and phone screenshots |
+| `planning-export` | 成果 | Alphorn's zip contains `planning.md` with every meeting section, and the phone page does not widen |
 
-Sample workshops on an empty browser: 大都會電影院 (`metropolis`) and 阿爾卑斯租車 (`alphorn`). 需求資料 and 成果 are covered by `e2e/requirement-sources.spec.ts` and `e2e/artifacts.spec.ts`; they are not seeded here.
+Sample workshops on an empty browser: 大都會電影院 (`metropolis`) and 阿爾卑斯租車 (`alphorn`). 需求資料 is covered by `e2e/requirement-sources.spec.ts`. 成果 is this journey and `e2e/artifacts.spec.ts`. The sample `planning.md` from a passing run is kept at `evidence/planning-export/planning.md`.

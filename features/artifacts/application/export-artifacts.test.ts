@@ -10,6 +10,7 @@ describe("exportArtifacts", () => {
     expect(result.fileName).toBe(`talespec-${workshop.id}-20261209.zip`);
     expect(result.bytes).toEqual(new Uint8Array([1, 2, 3]));
     expect(pack).toHaveBeenCalledWith(`talespec-${workshop.id}-20261209`, result.files);
-    expect(result.files).toHaveLength(6);
+    expect(result.files).toHaveLength(7);
+    expect(result.files.map((file) => file.path)).toContain("planning.md");
   });
 });
