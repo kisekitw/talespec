@@ -37,7 +37,7 @@ Screenshots: `home.png`, `map-before-more.png` (the action is still the short ti
 
 ## Gotchas
 
-- 大都會電影院's map is a draft. 故事地圖 there contains 草案 and 去看電影, and `slice-draft` says 這三條橫線還是草案. It does not contain 步行骨架. Do not point this journey at the cinema workshop to avoid a missing release line.
+- 大都會電影院's map is a draft (`map.status` `awaiting-confirmation`). 故事地圖 there contains 草案 and 去看電影, and `slice-draft` says 這三條橫線還是草案. The three release names are still on that screen: every map's tip and slice bands use 步行骨架, 第二次釋出, and 第三次釋出. Do not point this journey at the cinema workshop. The storage check expects alphorn `map.status` `confirmed`.
 - The alphorn lines are the sample map, not a map built by pressing 用這則故事排地圖. That button only opens the scripted conversation. Demo facilitation does not write sentences or a new map back to the workshop.
 - If 多說一點 is missing and the control is 顯示提示 (`screen-tip-show`), `talespec-ui` hid the tip. That is not an empty browser. Clear `talespec-ui` and reload. Do not skip the 這不是甘特圖 assertion.
 - The sentence-coverage links go to 追溯. Clicking one leaves the map. This journey stops on the tip.

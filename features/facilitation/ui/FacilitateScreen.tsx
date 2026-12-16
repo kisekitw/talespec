@@ -370,11 +370,13 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
         </form>
       </section>
       <section className="space-y-3 lg:sticky lg:top-24 lg:max-h-[calc(100vh-12rem)] lg:overflow-auto">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="選擇故事">
           {workshop.stories.map((story) => (
             <button
               key={story.id}
               type="button"
+              aria-label={`選擇故事：${story.title}`}
+              aria-current={story.id === (guiding ? focus.id : storyId) ? "true" : undefined}
               onClick={() => {
                 setStoryId(story.id);
                 if (!guiding) setPicture(story);

@@ -80,11 +80,13 @@ export function ReplayScreen({ workshop }: { workshop: Workshop }) {
             <ScreenTip id="replay" summary="一句一句念給領域專家聽，只問一件事：這樣對嗎？" />
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="選擇故事">
           {workshop.stories.map((item) => (
             <button
               key={item.id}
               type="button"
+              aria-label={`選擇故事：${item.title}`}
+              aria-current={item.id === story.id ? "true" : undefined}
               onClick={() => choose(item.id)}
               className={`rounded-md px-3 py-1 text-sm ${item.id === story.id ? "bg-[#1570EF] text-white" : "bg-slate-100 text-slate-800"}`}
             >

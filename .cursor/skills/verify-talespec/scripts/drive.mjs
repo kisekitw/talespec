@@ -185,7 +185,9 @@ async function driveDomainStory(page, notes, evidenceDir) {
     await page.getByTestId("suggestion").first().click();
   }
   await expect(chat).toContainText("第 4 句");
+  // Every phase label stays in the list. The current step is the one marked.
   await expect(page.getByTestId("phase-indicator")).toContainText("約定範圍");
+  await expect(page.getByTestId("phase-indicator").locator("[aria-current='step']")).toContainText("主要情境");
   await expect(page.getByTestId("pictogram")).toBeVisible();
   await page.locator("summary").filter({ hasText: "句子表（依據）" }).click();
   const table = page.getByRole("table");
@@ -210,7 +212,10 @@ async function driveDomainStory(page, notes, evidenceDir) {
 
   await openView(page, "重述");
   await expect(page.getByTestId("replay-screen")).toBeVisible();
-  await page.getByRole("button", { name: "售票，順利的一條路" }).click();
+  // Three controls show this title: the story switcher, the outline, and the
+  // breadcrumb. Each has its own accessible name. The switcher is the one
+  // this step uses.
+  await page.getByRole("button", { name: "選擇故事：售票，順利的一條路", exact: true }).click();
   for (let step = 0; step < 4; step += 1) {
     await page.getByRole("button", { name: "下一句" }).click();
   }

@@ -49,6 +49,6 @@ The init script clears storage only on the first document of the context, so thi
 - There is no 897.80 example on 大都會電影院. That workshop's board is 自動鎖定可用座位. Running this journey there fails the 897.80 check. Report that. Do not change the expected text.
 - Do not insert a host-proposed rule by assigning `talespec-v2` in the page. `e2e/example-mapping.spec.ts` does that to reach a state the sample does not contain. A verification journey that needs a proposed rule fails until the sample has one. The control 採用 is not part of this journey.
 - 請主持人提議 adds a proposed note through the UI. This journey does not use it. Accepting or rejecting a proposal is a different end state.
-- 新增規則 ten times surfaces `split-proposal`. This journey undoes the one added rule before that threshold. Do not dismiss the proposal to make a shorter board look healthy.
+- `split-proposal` appears once the board has more than five kept rules (`RULES_BEFORE_SPLIT`). The sample starts with two, so the fourth 新增規則 surfaces it. This journey undoes the one added rule before that. Do not dismiss the proposal to make a shorter board look healthy.
 - The e2e spec fills an unscoped textbox named 規則 because it adds a rule while every card is collapsed. This journey opens a card first, and an open card stays open, so that locator matches two fields. Use the region 規則 3.
 - Edits go through the textboxes and 復原. The app writes `talespec-v2` itself. A reload that was preceded by clearing `talespec-v2` again cannot prove the save.
