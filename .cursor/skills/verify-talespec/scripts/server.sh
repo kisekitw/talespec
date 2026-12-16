@@ -209,16 +209,31 @@ cmd_doctor() {
 import { readFileSync } from "node:fs";
 const buildId = process.argv[2];
 const html = readFileSync(process.argv[3], "utf8");
-const marker = `<!--${buildId}-->`;
-if (!html.includes(marker)) {
-  console.error(`right-build: served HTML does not contain the Next build comment ${marker}`);
+// Same encoding as Next.js escapeBuildId / doesExportedHtmlMatchBuildId
+// (shared/lib/segment-cache/output-export-prefetch-encoding). The comment
+// sits immediately after the doctype. Hyphens become underscores so an id
+// ending in "-" cannot produce "<!--id--->" and close the comment early.
+// Only the first 24 characters are written. The file .next/BUILD_ID keeps
+// the raw id, so a raw `<!--${buildId}-->` search misses every id that
+// contains "-".
+const escaped = buildId.slice(0, 24).replace(/-/g, "_");
+const marker = `<!DOCTYPE html><!--${escaped}-->`;
+if (buildId.includes("-->")) {
+  console.error("right-build: build id contains -->, so Next.js inserts no HTML comment and this response cannot prove the build.");
+  process.exit(1);
+}
+if (!html.startsWith(marker)) {
+  const prefix = html.slice(0, 80).replace(/\s+/g, " ");
+  console.error(`right-build: home HTML does not start with the build comment for ${buildId}`);
+  console.error(`expected: ${marker}`);
+  console.error(`got: ${prefix}`);
   process.exit(1);
 }
 if (!html.includes("工作區")) {
   console.error("usable: home document does not contain the heading 工作區");
   process.exit(1);
 }
-console.log(`right-build: HTML contains ${marker}`);
+console.log(`right-build: home HTML starts with ${marker}`);
 console.log("usable: home document contains 工作區");
 JS
   then
