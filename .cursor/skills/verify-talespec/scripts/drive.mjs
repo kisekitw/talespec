@@ -1,0 +1,346 @@
+#!/usr/bin/env node
+// Drive one mapped Talespec feature in a fresh browser against the server
+// recorded by server.sh. Reads .run/server.port. Does not seed localStorage.
+import { chromium, expect as baseExpect } from "@playwright/test";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const expect = baseExpect.configure({ timeout: 15_000 });
+const skillDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const runDir = path.join(skillDir, ".run");
+
+const FEATURES = ["domain-story", "story-map", "example-mapping", "scenarios", "traceability"];
+
+const journeys = {
+  "domain-story": driveDomainStory,
+  "story-map": driveStoryMap,
+  "example-mapping": driveExampleMapping,
+  scenarios: driveScenarios,
+  traceability: driveTraceability,
+};
+
+async function main() {
+  const feature = process.argv[2];
+  if (!Object.hasOwn(journeys, feature)) {
+    process.stderr.write(`usage: drive.mjs <${FEATURES.join("|")}>\n`);
+    process.exit(2);
+  }
+
+  let port;
+  try {
+    port = (await readFile(path.join(runDir, "server.port"), "utf8")).trim();
+  } catch {
+    throw new Error("no .run/server.port. Launch first: .cursor/skills/verify-talespec/scripts/server.sh launch");
+  }
+  const baseURL = `http://127.0.0.1:${port}`;
+  const statusResponse = await fetch(`${baseURL}/api/ai-status`);
+  if (!statusResponse.ok) {
+    throw new Error(`GET /api/ai-status returned ${statusResponse.status}. Refusing to drive.`);
+  }
+  const status = await statusResponse.json();
+  if (status.mode !== "demo") {
+    throw new Error(`refusing to drive: /api/ai-status mode is ${status.mode}. Verification uses demo mode.`);
+  }
+
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const evidenceDir = path.join(skillDir, "evidence", `${feature}-${stamp}`);
+  await mkdir(evidenceDir, { recursive: true });
+
+  const browser = await launchBrowser();
+  const context = await browser.newContext({
+    baseURL,
+    locale: "zh-TW",
+    viewport: { width: 1440, height: 900 },
+  });
+  // Clear workshop storage once per context. A later reload must keep what the app saved.
+  await context.addInitScript(() => {
+    const flag = "talespec-verify-cleared";
+    if (sessionStorage.getItem(flag) === "1") return;
+    localStorage.removeItem("talespec-v2");
+    localStorage.removeItem("talespec-ui");
+    sessionStorage.setItem(flag, "1");
+  });
+  await context.tracing.start({ screenshots: true, snapshots: true });
+  const page = await context.newPage();
+  page.setDefaultTimeout(15_000);
+  const notes = {
+    feature,
+    baseURL,
+    aiMode: status.mode,
+    passed: false,
+    checks: [],
+    screenshots: [],
+  };
+
+  try {
+    await journeys[feature](page, notes, evidenceDir);
+    notes.passed = true;
+  } catch (error) {
+    notes.error = error instanceof Error ? error.message : String(error);
+    await page.screenshot({ path: path.join(evidenceDir, "failure.png"), fullPage: true }).catch(() => {});
+    notes.screenshots.push("failure.png");
+    throw error;
+  } finally {
+    await writeFile(path.join(evidenceDir, "notes.json"), `${JSON.stringify(notes, null, 2)}\n`);
+    await context.tracing.stop({ path: path.join(evidenceDir, "trace.zip") }).catch(() => {});
+    await browser.close();
+    process.stdout.write(`evidence: ${evidenceDir}\n`);
+  }
+}
+
+async function launchBrowser() {
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined;
+  const args = process.env.VERIFY_CHROME_NO_SANDBOX === "1" ? ["--no-sandbox", "--disable-dev-shm-usage"] : [];
+  try {
+    return await chromium.launch({ executablePath, args });
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `could not launch Chromium (${reason}). Run \`npx playwright install chromium\`, or set PLAYWRIGHT_CHROMIUM_EXECUTABLE to a Chrome binary. If Chrome refuses the sandbox, set VERIFY_CHROME_NO_SANDBOX=1.`,
+    );
+  }
+}
+
+async function shot(page, evidenceDir, notes, name) {
+  await page.screenshot({ path: path.join(evidenceDir, name), fullPage: true });
+  notes.screenshots.push(name);
+}
+
+function check(notes, name) {
+  notes.checks.push({ name, ok: true });
+}
+
+async function openFromHome(page, notes, evidenceDir, title) {
+  const workshopId = title === "阿爾卑斯租車" ? "alphorn" : "metropolis";
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "工作區" })).toBeVisible();
+  await shot(page, evidenceDir, notes, "home.png");
+  const card = page.getByRole("article").filter({ hasText: title });
+  await expect(card, `precondition missing: home has no workshop card ${title}`).toBeVisible();
+  await card.getByRole("link", { name: "打開" }).click();
+  await expect(page).toHaveURL(new RegExp(`/w/${workshopId}/facilitate$`));
+  await expect(page.getByTestId("facilitate-screen")).toBeVisible();
+  check(notes, `opened ${title} from home`);
+}
+
+async function openView(page, label) {
+  const link = page.getByRole("navigation", { name: "工作區" }).getByRole("link", { name: label, exact: true });
+  await link.click();
+  await expect(link).toHaveAttribute("aria-current", "page");
+}
+
+async function workshopsFromPage(page) {
+  const raw = await page.evaluate(() => localStorage.getItem("talespec-v2"));
+  if (!raw) {
+    throw new Error("side effect missing: localStorage talespec-v2 is empty. The workshop screen writes it when the store opens. Not seeding it.");
+  }
+  const parsed = JSON.parse(raw);
+  if (!Array.isArray(parsed)) {
+    throw new Error("talespec-v2 is not a workshop array");
+  }
+  return parsed;
+}
+
+async function driveDomainStory(page, notes, evidenceDir) {
+  await openFromHome(page, notes, evidenceDir, "大都會電影院");
+  await page.getByRole("button", { name: "從頭示範引導" }).click();
+  const chat = page.getByTestId("chat-log");
+  const deadline = Date.now() + 15_000;
+  while (Date.now() < deadline) {
+    if ((await chat.textContent())?.includes("第 4 句")) break;
+    await page.getByTestId("suggestion").first().click();
+  }
+  await expect(chat).toContainText("第 4 句");
+  await expect(page.getByTestId("phase-indicator")).toContainText("約定範圍");
+  await expect(page.getByTestId("pictogram")).toBeVisible();
+  await page.locator("summary").filter({ hasText: "句子表（依據）" }).click();
+  const table = page.getByRole("table");
+  await expect(table).toBeVisible();
+  // Header row plus the four sentences drawn in this session. The sample story is longer.
+  await expect(table.getByRole("row")).toHaveCount(5);
+  await expect(table).toContainText("建議");
+  await shot(page, evidenceDir, notes, "sentence-table.png");
+  check(notes, "sentence 4 is on the pictogram and in the sentence table");
+
+  const saved = await page.evaluate(() => localStorage.getItem("talespec-v2"));
+  const workshops = saved ? JSON.parse(saved) : null;
+  const sentences = workshops?.find((item) => item.id === "metropolis")?.stories?.find((story) => story.id === "M2")?.sentences ?? [];
+  notes.storage = {
+    key: "talespec-v2",
+    present: Boolean(saved),
+    metropolisM2Sentences: sentences.length,
+    facilitatedSentencePersisted: false,
+    note: "The drawn sentences stay on this page. Demo facilitation does not write them back into the workshop.",
+  };
+  await writeFile(path.join(evidenceDir, "storage.json"), `${JSON.stringify(notes.storage, null, 2)}\n`);
+
+  await openView(page, "重述");
+  await expect(page.getByTestId("replay-screen")).toBeVisible();
+  await page.getByRole("button", { name: "售票，順利的一條路" }).click();
+  for (let step = 0; step < 4; step += 1) {
+    await page.getByRole("button", { name: "下一句" }).click();
+  }
+  await expect(page.getByTestId("replay-line")).toContainText("語言放映");
+  await shot(page, evidenceDir, notes, "replay-sentence.png");
+  await page.getByRole("button", { name: "對", exact: true }).click();
+  await expect(page.getByTestId("replay-line")).toContainText("選定");
+  await shot(page, evidenceDir, notes, "replay-confirmed.png");
+  check(notes, "replay reads sample sentence 4 and advances when the expert says 對");
+  notes.endState = "Facilitation chat contains 第 4 句, the sentence table has 4 rows ending in 建議, and replay of the sample advances from the language-of-the-show sentence to 選定.";
+}
+
+async function driveStoryMap(page, notes, evidenceDir) {
+  await openFromHome(page, notes, evidenceDir, "阿爾卑斯租車");
+  await openView(page, "故事地圖");
+  const map = page.getByTestId("map-screen");
+  await expect(map).toBeVisible();
+  await expect(map).toContainText("步行骨架");
+  await expect(map).toContainText("第二次釋出");
+  await expect(map).toContainText("第三次釋出");
+  const tip = map.getByTestId("screen-tip");
+  await expect(tip).toBeVisible();
+  await expect(tip).not.toContainText("這不是甘特圖");
+  await shot(page, evidenceDir, notes, "map-before-more.png");
+  await map.getByRole("button", { name: "多說一點" }).click();
+  await expect(tip).toContainText("這不是甘特圖");
+  await shot(page, evidenceDir, notes, "map-after-more.png");
+  const workshops = await workshopsFromPage(page);
+  const alphorn = workshops.find((item) => item.id === "alphorn");
+  if (alphorn?.map?.status !== "confirmed") {
+    throw new Error(`side effect: alphorn map.status in talespec-v2 is ${alphorn?.map?.status ?? "missing"}, expected confirmed`);
+  }
+  notes.storage = { key: "talespec-v2", workshopId: "alphorn", mapStatus: alphorn.map.status };
+  await writeFile(path.join(evidenceDir, "storage.json"), `${JSON.stringify(notes.storage, null, 2)}\n`);
+  check(notes, "alphorn map shows three release lines and the anti-Gantt hint");
+  notes.endState = "阿爾卑斯租車 story map shows 步行骨架, 第二次釋出, and 第三次釋出; after 多說一點 the tip contains 這不是甘特圖; talespec-v2 stores map.status confirmed.";
+}
+
+async function driveExampleMapping(page, notes, evidenceDir) {
+  await openFromHome(page, notes, evidenceDir, "阿爾卑斯租車");
+  await openView(page, "實例對照");
+  await expect(page.getByTestId("example-board")).toBeVisible();
+  const storyButton = page.getByRole("button", { name: "計算新合約的月付" });
+  try {
+    await storyButton.waitFor({ state: "visible", timeout: 5_000 });
+  } catch {
+    throw new Error("precondition missing: alphorn has no button 計算新合約的月付. The sample example map is not on this screen. Not seeding localStorage.");
+  }
+  await storyButton.click();
+  const story = page.getByRole("textbox", { name: "故事卡" });
+  await expect(story).toHaveValue("計算新合約的月付");
+  const rules = page.getByTestId("rule-card");
+  await expect(rules).toHaveCount(2);
+  await expect(rules.first()).toHaveAttribute("data-state", "closed");
+  await rules.first().locator("button[aria-expanded]").click();
+  await expect(rules.first().locator("button[aria-expanded]")).toHaveAttribute("aria-expanded", "true");
+  const title = page.getByLabel("例子標題").first();
+  const prose = page.getByLabel("例子內容").first();
+  try {
+    await expect(title).toHaveValue(/中型車/);
+    await expect(prose).toHaveValue(/897\.80/);
+  } catch {
+    throw new Error("precondition missing: the opened alphorn rule has no example 中型車 / 897.80. Not substituting another workshop.");
+  }
+  await shot(page, evidenceDir, notes, "rule-opened.png");
+  check(notes, "opened rule shows 中型車 and 897.80");
+
+  await page.getByRole("button", { name: "新增規則" }).click();
+  await expect(rules).toHaveCount(3);
+  // The rule that was opened to read the example stays open, so two 規則 fields exist.
+  const added = page.getByRole("region", { name: "規則 3" }).getByRole("textbox", { name: "規則" });
+  await expect(added).toHaveValue("新規則");
+  await shot(page, evidenceDir, notes, "rule-added.png");
+  await page.getByRole("button", { name: "復原" }).click();
+  await expect(rules).toHaveCount(2);
+  await page.reload();
+  await expect(page.getByTestId("example-board")).toBeVisible();
+  await expect(page.getByTestId("rule-card")).toHaveCount(2);
+  await expect(page.getByRole("textbox", { name: "故事卡" })).toHaveValue("計算新合約的月付");
+  await shot(page, evidenceDir, notes, "after-reload.png");
+
+  const workshops = await workshopsFromPage(page);
+  const board = workshops.find((item) => item.id === "alphorn")?.exampleMaps?.find((map) => map.userStoryId === "US-calc");
+  const texts = (board?.rules ?? []).map((rule) => rule.text);
+  if (texts.length !== 2 || texts.some((text) => text === "新規則")) {
+    throw new Error(`side effect: US-calc rules in talespec-v2 are ${JSON.stringify(texts)}, expected the two sample rules after undo`);
+  }
+  notes.storage = { key: "talespec-v2", workshopId: "alphorn", userStoryId: "US-calc", ruleTexts: texts };
+  await writeFile(path.join(evidenceDir, "storage.json"), `${JSON.stringify(notes.storage, null, 2)}\n`);
+  check(notes, "undo survived reload in talespec-v2");
+  notes.endState = "Alphorn board 計算新合約的月付 shows example 中型車 / 897.80, and after 新增規則, 復原, and reload the board and talespec-v2 still have the two sample rules.";
+}
+
+async function driveScenarios(page, notes, evidenceDir) {
+  await openFromHome(page, notes, evidenceDir, "阿爾卑斯租車");
+  await openView(page, "情境");
+  await expect(page.getByTestId("scenario-screen")).toBeVisible();
+  const choice = page.getByRole("button", { name: "中型車合約的月付" });
+  try {
+    await choice.waitFor({ state: "visible", timeout: 5_000 });
+  } catch {
+    throw new Error("precondition missing: alphorn has no scenario button 中型車合約的月付. Not seeding localStorage.");
+  }
+  await choice.click();
+  const prose = page.getByTestId("scenario-prose");
+  try {
+    await expect(prose).toContainText("897.80");
+  } catch {
+    throw new Error("precondition missing: scenario prose has no 897.80. The alphorn sample scenario is not on screen.");
+  }
+  await expect(page.getByTestId("gherkin")).toHaveCount(0);
+  await shot(page, evidenceDir, notes, "prose-only.png");
+  await page.getByRole("button", { name: "打開 Gherkin" }).click();
+  const gherkin = page.getByTestId("gherkin");
+  await expect(gherkin).toBeVisible();
+  await expect(gherkin).toContainText(/Scenario|情境/);
+  await shot(page, evidenceDir, notes, "gherkin-open.png");
+  const link = page.getByTestId("scenario-screen").getByRole("link").filter({ hasText: /句/ }).first();
+  await expect(link).toHaveAttribute("href", /\/w\/alphorn\/trace\?node=sentence:/);
+  const workshops = await workshopsFromPage(page);
+  const scenario = workshops.find((item) => item.id === "alphorn")?.scenarios?.find((item) => item.id === "SC-midsize");
+  if (!scenario?.prose?.includes("897.80")) {
+    throw new Error("side effect: talespec-v2 alphorn scenario SC-midsize does not contain 897.80");
+  }
+  notes.storage = { key: "talespec-v2", scenarioId: "SC-midsize", prose: scenario.prose };
+  await writeFile(path.join(evidenceDir, "storage.json"), `${JSON.stringify(notes.storage, null, 2)}\n`);
+  check(notes, "concrete scenario opens Gherkin on request and links to its sentence");
+  notes.endState = "中型車合約的月付 shows prose with 897.80, Gherkin appears only after 打開 Gherkin, and the sentence link points at /w/alphorn/trace?node=sentence:.";
+}
+
+async function driveTraceability(page, notes, evidenceDir) {
+  await openFromHome(page, notes, evidenceDir, "阿爾卑斯租車");
+  await openView(page, "追溯");
+  await expect(page.getByTestId("trace-screen")).toBeVisible();
+  const selected = page.locator("[data-testid='trace-node'][data-state='selected']");
+  await expect(selected).toHaveCount(1);
+  await expect(selected).toHaveAttribute("data-kind", "sentence");
+  await expect(selected).toContainText("第 2 句");
+  const scenario = page.locator("[data-testid='trace-node'][data-kind='scenario']").filter({ hasText: "中型車合約的月付" });
+  try {
+    await expect(scenario).toHaveAttribute("data-state", "related");
+  } catch {
+    throw new Error("precondition missing: no related scenario card 中型車合約的月付. The alphorn trace sample is not on screen.");
+  }
+  await shot(page, evidenceDir, notes, "sentence-selected.png");
+  await scenario.click();
+  await expect(page).toHaveURL(/node=scenario%3A|node=scenario:/);
+  await expect(scenario).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("[data-testid='trace-node'][data-state='selected']")).toHaveCount(1);
+  await shot(page, evidenceDir, notes, "scenario-selected.png");
+  const workshops = await workshopsFromPage(page);
+  const stored = workshops.find((item) => item.id === "alphorn")?.scenarios?.find((item) => item.id === "SC-midsize");
+  if (!stored) {
+    throw new Error("side effect: talespec-v2 has no alphorn scenario SC-midsize for the card that was selected");
+  }
+  notes.storage = { key: "talespec-v2", selectedScenario: stored.id, sentenceIds: stored.sentenceIds };
+  await writeFile(path.join(evidenceDir, "storage.json"), `${JSON.stringify(notes.storage, null, 2)}\n`);
+  check(notes, "clicking the scenario card selects it and updates the URL");
+  notes.endState = "Alphorn trace opens with one selected sentence card (第 2 句) and related scenario 中型車合約的月付; clicking that scenario selects it and puts it in the URL.";
+}
+
+main().catch((error) => {
+  const message = error instanceof Error ? error.message : String(error);
+  process.stderr.write(`${message}\n`);
+  process.exit(1);
+});
