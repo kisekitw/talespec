@@ -12,9 +12,13 @@ describe("HTTP facilitator gateway", () => {
   });
 
   it("posts the turn and returns the reply", async () => {
-    const fetcher = vi.fn(async () => json(200, { mode: "live", say: "好", proposals: [{ actorName: "收銀員" }] }));
+    const proposal = { actorName: "收銀員", verb: "印出", objectName: "電影票", natural: "收銀員印出電影票。", extra: "不是欄位" };
+    const fetcher = vi.fn(async () => json(200, { mode: "live", say: "好", proposals: [proposal, { actorName: "只有名字" }] }));
     const turn = await createHttpFacilitatorGateway(fetcher).facilitate(input);
-    expect(turn).toEqual({ say: "好", proposals: [{ actorName: "收銀員" }] });
+    expect(turn).toEqual({
+      say: "好",
+      proposals: [{ actorName: "收銀員", verb: "印出", objectName: "電影票", natural: "收銀員印出電影票。" }],
+    });
     expect(fetcher).toHaveBeenCalledWith("/api/facilitate", expect.objectContaining({ method: "POST", body: JSON.stringify(input) }));
   });
 

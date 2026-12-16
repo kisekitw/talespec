@@ -94,5 +94,89 @@ test.describe("live facilitator (model replaced at the API)", () => {
     expect(sentMessages[0]![1]!.text).toBe("細的、現在的做法，先不畫軟體。");
     expect(JSON.stringify(sentMessages[0])).not.toContain("座位表");
     await expect(offer).toHaveCount(0);
+    await expect(page.getByTestId("sentence-proposal")).toHaveAttribute("data-state", "proposed");
+    await expect(page.getByTestId("pictogram")).not.toContainText("賣票給客人");
+  });
+
+  test("a short reply accepts the latest sentence and a qualified reply does not", async ({ page }) => {
+    const ticket = { actorName: "收銀員", verb: "印出", objectName: "電影票", natural: "收銀員印出電影票。" };
+    let calls = 0;
+    await page.route("**/api/ai-status", (route) => route.fulfill({ json: { mode: "live", provider: "test", note: "" } }));
+    await page.route("**/api/facilitate", (route) => {
+      calls += 1;
+      return route.fulfill({
+        json:
+          calls === 1
+            ? { mode: "live", say: "第 1 句：收銀員印出電影票。這樣對嗎？可以進主要情境嗎？", proposals: [ticket], advance: "happy" }
+            : { mode: "live", say: "好。", proposals: [] },
+      });
+    });
+    await page.goto("/w/metropolis/facilitate");
+    await page.getByLabel("改由模型主持").check();
+    const input = page.getByLabel("跟主持人說");
+    const current = page.getByTestId("phase-indicator").locator('[aria-current="step"]');
+    await input.fill("客人來買票。");
+    await page.getByRole("button", { name: "送出", exact: true }).click();
+    const pending = page.getByTestId("sentence-proposal");
+    await expect(pending).toHaveAttribute("data-state", "proposed");
+    await expect(pending.getByRole("button", { name: ticket.natural })).toHaveClass(/text-slate-400/);
+    await expect(page.getByRole("button", { name: "全部畫上" })).toHaveCount(0);
+    await expect(page.getByTestId("pictogram")).not.toContainText("印出");
+
+    await input.fill("對，但是不要");
+    await page.getByRole("button", { name: "送出", exact: true }).click();
+    await expect(pending).toHaveCount(1);
+    await expect(page.getByTestId("pictogram")).not.toContainText("印出");
+
+    await input.fill("好");
+    await page.getByRole("button", { name: "送出", exact: true }).click();
+    await expect(current).toContainText("約定範圍");
+    await expect(page.getByTestId("advance-phase")).toHaveCount(0);
+    await expect(pending).toHaveCount(0);
+    await expect(page.getByTestId("pictogram")).toContainText("印出");
+  });
+
+  test("the expert can dismiss, edit, and draw every pending sentence", async ({ page }) => {
+    const ticket = { actorName: "收銀員", verb: "印出", objectName: "電影票", natural: "收銀員印出電影票。" };
+    const seat = { actorName: "收銀員", verb: "尋找", objectName: "空位", natural: "收銀員尋找空位。" };
+    const hand = { actorName: "收銀員", verb: "交給", objectName: "電影票", natural: "收銀員把電影票交給觀眾。" };
+    const replies = [
+      { say: "先記印票。", proposals: [ticket] },
+      { say: "還有兩句。", proposals: [seat, hand] },
+    ];
+    let calls = 0;
+    await page.route("**/api/ai-status", (route) => route.fulfill({ json: { mode: "live", provider: "test", note: "" } }));
+    await page.route("**/api/facilitate", (route) => {
+      const reply = replies[Math.min(calls, replies.length - 1)]!;
+      calls += 1;
+      return route.fulfill({ json: { mode: "live", ...reply } });
+    });
+    await page.goto("/w/metropolis/facilitate");
+    await page.getByLabel("改由模型主持").check();
+    const input = page.getByLabel("跟主持人說");
+    await input.fill("開始。");
+    await page.getByRole("button", { name: "送出", exact: true }).click();
+    await page.getByRole("button", { name: "先不畫" }).click();
+    await expect(page.getByTestId("sentence-proposal")).toHaveCount(0);
+    await expect(page.getByTestId("pictogram")).not.toContainText("印出");
+
+    await input.fill("繼續。");
+    await page.getByRole("button", { name: "送出", exact: true }).click();
+    const rows = page.getByTestId("sentence-proposal");
+    await expect(rows).toHaveCount(2);
+    await expect(page.getByRole("button", { name: "全部畫上" })).toBeVisible();
+    await rows.nth(0).getByRole("button", { name: seat.natural }).click();
+    await page.getByLabel("修改這句").fill("如果有票就賣。");
+    await rows.nth(0).getByRole("button", { name: "畫上這句" }).click();
+    await expect(rows.nth(0)).toContainText("G5");
+    await expect(page.getByTestId("pictogram")).not.toContainText("尋找");
+
+    await page.getByLabel("修改這句").fill(seat.natural);
+    await page.getByRole("button", { name: "全部畫上" }).click();
+    await expect(page.getByTestId("sentence-proposal")).toHaveCount(0);
+    await page.locator("summary").filter({ hasText: "句子表（依據）" }).click();
+    const body = page.getByRole("table").getByRole("row");
+    await expect(body.nth(1)).toContainText("尋找");
+    await expect(body.nth(2)).toContainText("交給");
   });
 });
