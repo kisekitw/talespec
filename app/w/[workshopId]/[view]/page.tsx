@@ -5,7 +5,8 @@ import { Suspense } from "react";
 
 /** Pre-renders every sample workshop's screens, which a static export (GitHub Pages) needs. */
 export function generateStaticParams() {
-  return workshops.flatMap((workshop) => WORKSHOP_VIEWS.map((view) => ({ workshopId: workshop.id, view })));
+  const ids = [...workshops.map((workshop) => workshop.id), "alphorn"];
+  return ids.flatMap((workshopId) => WORKSHOP_VIEWS.map((view) => ({ workshopId, view })));
 }
 
 export default async function WorkshopPage({

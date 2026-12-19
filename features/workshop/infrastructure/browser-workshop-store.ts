@@ -1,4 +1,5 @@
 import type { WorkshopStore } from "@/features/workshop/application/workshop-store";
+import { RETIRED_SAMPLE_IDS } from "@/features/workshop/domain/catalog";
 import type { Workshop } from "@/features/workshop/domain/workshop";
 
 export const STORAGE_KEY = "talespec-v2";
@@ -14,7 +15,9 @@ export function createBrowserWorkshopStore(storage: Pick<Storage, "getItem" | "s
       if (!raw) return null;
       try {
         const parsed = JSON.parse(raw) as Workshop[];
-        return Array.isArray(parsed) && parsed.length ? parsed : null;
+        if (!Array.isArray(parsed) || !parsed.length) return null;
+        const kept = parsed.filter((workshop) => workshop && typeof workshop.id === "string" && !RETIRED_SAMPLE_IDS.has(workshop.id));
+        return kept.length ? kept : null;
       } catch {
         storage.removeItem(STORAGE_KEY);
         return null;

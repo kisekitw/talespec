@@ -3,7 +3,7 @@ import { runDemoFacilitation } from "./support/workshop";
 
 test.describe("screen tips", () => {
   test("each screen shows one line of guidance that can say more", async ({ page }) => {
-    await page.goto("/w/alphorn/examples");
+    await page.goto("/w/metropolis/examples");
     const tip = page.getByTestId("screen-tip");
     await expect(tip).toHaveText(/一次一則故事，大約 25 分鐘。/);
     await expect(tip).not.toContainText("黃色是故事");
@@ -14,7 +14,7 @@ test.describe("screen tips", () => {
   });
 
   test("a tip put away stays away after a reload, and can be brought back", async ({ page }) => {
-    await page.goto("/w/alphorn/trace");
+    await page.goto("/w/metropolis/trace");
     await page.getByRole("button", { name: "收起提示" }).click();
     await expect(page.getByTestId("screen-tip")).toHaveCount(0);
     await page.reload();
@@ -25,9 +25,9 @@ test.describe("screen tips", () => {
   });
 
   test("putting one tip away leaves the others", async ({ page }) => {
-    await page.goto("/w/alphorn/trace");
+    await page.goto("/w/metropolis/trace");
     await page.getByRole("button", { name: "收起提示" }).click();
-    await page.goto("/w/alphorn/scenarios");
+    await page.goto("/w/metropolis/scenarios");
     await expect(page.getByTestId("screen-tip")).toBeVisible();
   });
 
@@ -46,7 +46,7 @@ test.describe("screen tips", () => {
 
   test("every workshop screen has a tip", async ({ page }) => {
     for (const view of ["story", "sources", "facilitate", "replay", "map", "examples", "scenarios", "trace", "artifacts"]) {
-      await page.goto(`/w/alphorn/${view}`);
+      await page.goto(`/w/metropolis/${view}`);
       await expect(page.getByTestId("screen-tip"), view).toHaveCount(1);
     }
   });

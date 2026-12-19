@@ -31,7 +31,7 @@ test("a phone keeps the five steps in the header and every screen within the vie
   await expect(page.getByRole("navigation", { name: "輔助工具" })).toBeHidden();
   expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
 
-  const card = page.getByRole("article").filter({ hasText: "阿爾卑斯租車" });
+  const card = page.getByRole("article").filter({ hasText: "大都會電影院" });
   const cardBox = await card.boundingBox();
   expect(cardBox?.x ?? 999).toBeLessThan(48);
   expect(cardBox?.width ?? 0).toBeGreaterThan(280);
@@ -50,7 +50,7 @@ test("a phone keeps the five steps in the header and every screen within the vie
 
   for (const [view, name] of views) {
     await test.step(name, async () => {
-      await page.goto(`/w/alphorn/${view}`);
+      await page.goto(`/w/metropolis/${view}`);
       await expect(page.getByRole("navigation", { name: "工作區" })).toBeVisible();
       await expect(page.getByRole("button", { name: "輔助工具", exact: true })).toBeVisible();
       expect(await pageOverflow(page), name).toBeLessThanOrEqual(0);

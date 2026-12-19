@@ -40,5 +40,5 @@ Screenshots: `home.png` (panel collapsed), `menu-open.png` (the action), `story-
 ## Gotchas
 
 - Desktop journeys stay at 1440×900. Do not leave the viewport at 390×844 for another id. This script sets the size only inside this journey.
-- Home opens 大都會電影院, because that card is the first workshop and the shell's nav uses it when no workshop is selected. 阿爾卑斯租車 is not this journey's sample.
+- Home opens 大都會電影院, the only built-in sample. The shell's nav uses it when no workshop is selected.
 - The five steps stay visible at 1440×900. The supporting panel starts closed on desktop too.

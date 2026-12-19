@@ -25,7 +25,7 @@ npm run build
 
 Port is `VERIFY_PORT`, default **3476**. Ready means the script prints `doctor: ok` and `ready http://127.0.0.1:3476 ...`. Usable means the home document contains the heading 工作區, not merely that the port accepts TCP. The server exits on its own if that does not happen within about 20 seconds, and it stops the pid it just started.
 
-Empty state is a browser with no `talespec-v2` and no `talespec-ui`. The server stores nothing. An empty browser loads the two sample workshops from `features/workshop/domain/catalog.ts`: 大都會電影院 (`metropolis`) and 阿爾卑斯租車 (`alphorn`). Home lists them as articles with a link named 打開.
+Empty state is a browser with no `talespec-v2` and no `talespec-ui`. The server stores nothing. An empty browser loads the one sample workshop from `features/workshop/domain/catalog.ts`: 大都會電影院 (`metropolis`). Home lists it as an article with a link named 打開. An old `/w/alphorn/...` URL falls back to the cinema workshop.
 
 Three servers can run together because each has its own port:
 

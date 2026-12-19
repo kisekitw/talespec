@@ -342,7 +342,7 @@ export function buildArtifacts(workshop: Workshop, now: Date): ArtifactFile[] {
   return [buildSummary(workshop, now), buildPlanningDocument(workshop, now), ...buildBacklog(workshop), buildGlossary(workshop), buildFeatureFile(workshop), buildTraceIndex(workshop)];
 }
 
-/** talespec-alphorn-20261209.zip */
+/** talespec-metropolis-20261209.zip */
 export function archiveName(workshop: Workshop, now: Date): string {
   return `talespec-${workshop.id}-${stamp(now).slice(0, 10).replace(/-/g, "")}.zip`;
 }

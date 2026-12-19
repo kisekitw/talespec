@@ -12,7 +12,7 @@ export function HomeScreen() {
           句子表是依據。圖、故事地圖、實例對照和驗收例子都從句子來。沒有金鑰也能把示範走完。
         </p>
       </div>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid max-w-xl gap-4">
         {workshops.map((workshop) => (
           <article key={workshop.id} className="rounded-lg border border-[#DBDAF1] bg-white p-5">
             <div className="flex items-center gap-2">

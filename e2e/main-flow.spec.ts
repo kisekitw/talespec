@@ -32,8 +32,8 @@ test("a facilitator walks from the story to a traceable scenario", async ({ page
   });
 
   // Demo facilitation does not yet write its sentences back to the workshop (see AGENTS.md, Known gaps),
-  // so the rest of the path continues on the car-rental demo, which carries a full example map.
-  await page.goto("/w/alphorn/map");
+  // so the rest of the path continues on the seeded cinema workshop, which carries a full example map.
+  await page.goto("/w/metropolis/map");
   await expect(page.getByTestId("map-screen")).toContainText("步行骨架");
   await expect(page.getByTestId("map-screen")).toContainText("第二次釋出");
 
@@ -44,8 +44,8 @@ test("a facilitator walks from the story to a traceable scenario", async ({ page
   });
 
   await test.step("scenario: concrete first, Gherkin on demand", async () => {
-    await page.goto("/w/alphorn/scenarios?scenario=SC-midsize");
-    await expect(page.getByTestId("scenario-prose")).toContainText("897.80");
+    await page.goto("/w/metropolis/scenarios?scenario=SC-EX-3of2");
+    await expect(page.getByTestId("scenario-prose")).toContainText("只剩 2 個位子");
     await expect(page.getByTestId("gherkin")).toHaveCount(0);
     await page.getByRole("button", { name: "打開 Gherkin" }).click();
     await expect(page.getByTestId("gherkin")).toBeVisible();
@@ -58,24 +58,24 @@ test("a facilitator walks from the story to a traceable scenario", async ({ page
     const sentenceId = /node=sentence:([^&]+)/.exec(href ?? "")?.[1];
     expect(sentenceId, "scenario links to a sentence").toBeTruthy();
     await sentenceLink.click();
-    await expect(page).toHaveURL(new RegExp(`/w/alphorn/trace\\?node=sentence:${sentenceId}`));
+    await expect(page).toHaveURL(new RegExp(`/w/metropolis/trace\\?node=sentence:${sentenceId}`));
     const selected = page.locator("[data-testid='trace-node'][aria-pressed='true']");
     await expect(selected).toHaveCount(1);
     await expect(selected).toHaveAttribute("data-kind", "sentence");
     // The scenario we came from lights up as related to that sentence.
     await expect(
-      page.locator("[data-testid='trace-node'][data-kind='scenario'][data-state='related']").filter({ hasText: "中型車合約的月付" }),
+      page.locator("[data-testid='trace-node'][data-kind='scenario'][data-state='related']").filter({ hasText: "想買 3 張，只剩 2 席" }),
     ).toHaveCount(1);
   });
 
   await test.step("export: one click hands over every artifact, each traceable", async () => {
     await openView(page, "成果");
     const { fileName, files } = await downloadExport(page);
-    expect(fileName).toMatch(/^talespec-alphorn-\d{8}\.zip$/);
+    expect(fileName).toMatch(/^talespec-metropolis-\d{8}\.zip$/);
     expect(Object.keys(files).sort()).toEqual(
-      ["backlog.csv", "backlog.md", "features/alphorn.feature", "glossary.md", "planning.md", "summary.md", "trace.csv"].sort(),
+      ["backlog.csv", "backlog.md", "features/metropolis.feature", "glossary.md", "planning.md", "summary.md", "trace.csv"].sort(),
     );
-    expect(files["features/alphorn.feature"]).toContain("@A6-2");
-    expect(files["trace.csv"]).toContain("SC-midsize");
+    expect(files["features/metropolis.feature"]).toContain("@M2-6");
+    expect(files["trace.csv"]).toContain("SC-EX-3of2");
   });
 });

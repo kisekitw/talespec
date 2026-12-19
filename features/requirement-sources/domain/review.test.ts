@@ -13,15 +13,15 @@ import {
   unlinkPassage,
 } from "./review";
 
-const base = structuredClone(getWorkshop("alphorn")!);
-const sentenceId = "A6-2"; // 業務員依價格、期數和利率，算出這份合約的月付。
+const base = structuredClone(getWorkshop("metropolis")!);
+const sentenceId = "M2-6"; // 收銀員在座位表上把這個位子標成已售。
 const source: RequirementSource = {
   id: "src",
-  name: "租車需求.md",
+  name: "售票需求.md",
   kind: "markdown",
   importedAt: "2026-12-06T00:00:00.000Z",
   passages: [
-    { id: "src-p1", sourceId: "src", locator: { kind: "markdown", headingPath: ["算月付"], line: 12 }, text: "業務員依價格、期數和利率算出合約的月付。" },
+    { id: "src-p1", sourceId: "src", locator: { kind: "markdown", headingPath: ["標成已售"], line: 12 }, text: "收銀員在座位表上把這個位子標成已售。" },
     { id: "src-p2", sourceId: "src", locator: { kind: "markdown", headingPath: [], line: 20 }, text: "今天天氣很好。" },
   ],
 };
@@ -32,7 +32,7 @@ const sentence = (workshop: typeof base, id: string) =>
 describe("reviewing passages", () => {
   it("starts open, with the facilitator's suggestion where one fits", () => {
     const [first, second] = reviewPassages(withSource);
-    expect(first).toMatchObject({ status: "open", label: "租車需求.md › 算月付 · 第 12 行" });
+    expect(first).toMatchObject({ status: "open", label: "售票需求.md › 標成已售 · 第 12 行" });
     expect(first!.suggestion?.sentenceId).toBeDefined();
     expect(second).toMatchObject({ status: "open", suggestion: null });
   });
@@ -74,9 +74,9 @@ describe("passages behind sentences", () => {
   it("lists the linked passages with their labels", () => {
     const linked = linkPassage(withSource, "src-p1", sentenceId);
     expect(passagesBehind(linked, [sentenceId])).toEqual([
-      { id: "src-p1", label: "租車需求.md › 算月付 · 第 12 行", text: source.passages[0]!.text },
+      { id: "src-p1", label: "售票需求.md › 標成已售 · 第 12 行", text: source.passages[0]!.text },
     ]);
-    expect(passagesBehind(linked, ["A1-1"])).toEqual([]);
+    expect(passagesBehind(linked, ["M1-1"])).toEqual([]);
   });
 });
 

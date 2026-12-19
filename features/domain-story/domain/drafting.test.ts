@@ -56,7 +56,7 @@ describe("reviewDraft", () => {
   });
 
   it("agrees with the whole-story check on what stops a sentence from being drawn", () => {
-    const story = getWorkshop("alphorn")!.stories[0]!;
+    const story = getWorkshop("metropolis")!.stories[0]!;
     const conditional = { ...ok, verb: "如果核准就算出" };
     expect(reviewDraft(conditional).some((note) => note.severity === "attention")).toBe(true);
     expect(appendDraftSentence(story, conditional)).toBe(story);

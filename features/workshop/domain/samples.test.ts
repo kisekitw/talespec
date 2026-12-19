@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { featureFile, junitSketch, scenarioToGherkin } from "@/features/scenarios/domain/gherkin";
+import { featureFile, scenarioToGherkin } from "@/features/scenarios/domain/gherkin";
 import { hardGrammarNotes, integrityIssues, reviewGrammar } from "@/features/domain-story/domain/grammar";
 import { guideReply } from "@/features/facilitation/application/demo-host";
 import { emCandidateStories, planWorkshop } from "@/features/story-map/domain/plan";
@@ -27,41 +27,40 @@ describe("seeded domain stories", () => {
   });
 
   it("flags only decision-point stories for Example Mapping", () => {
-    const alphorn = workshops.find((workshop) => workshop.id === "alphorn")!;
-    const candidates = emCandidateStories(alphorn);
-    const allStories = alphorn.map.backbones.flatMap((backbone) => backbone.steps.flatMap((step) => step.stories));
-    expect(candidates.map((story) => story.id).sort()).toEqual(["US-calc", "US-recalc"]);
+    const cinema = workshops.find((workshop) => workshop.id === "metropolis")!;
+    const candidates = emCandidateStories(cinema);
+    const allStories = cinema.map.backbones.flatMap((backbone) => backbone.steps.flatMap((step) => step.stories));
+    expect(candidates.map((story) => story.id).sort()).toEqual(["US-lock"]);
     expect(allStories.length).toBeGreaterThan(candidates.length);
-    expect(alphorn.exampleMaps.every((map) => candidates.some((story) => story.id === map.userStoryId))).toBe(true);
+    expect(cinema.exampleMaps.every((map) => candidates.some((story) => story.id === map.userStoryId))).toBe(true);
   });
 
   it("slices a walking skeleton across every offering step", () => {
-    const alphorn = workshops.find((workshop) => workshop.id === "alphorn")!;
-    const plan = planWorkshop(alphorn);
-    const stepIds = alphorn.map.backbones.flatMap((backbone) => backbone.steps.map((step) => step.id));
+    const cinema = workshops.find((workshop) => workshop.id === "metropolis")!;
+    const plan = planWorkshop(cinema);
+    const stepIds = cinema.map.backbones.flatMap((backbone) => backbone.steps.map((step) => step.id));
     expect(plan.slices[0]?.items.map((item) => item.stepId)).toEqual(stepIds);
     expect(new Set(plan.slices[0]?.items.map((item) => item.stepId)).size).toBe(stepIds.length);
     expect(plan.slices.every((slice) => slice.goal.trim().length > 0)).toBe(true);
-    expect(plan.checks.filter((check) => check.id !== "R6").every((check) => check.pass)).toBe(true);
-    expect(plan.slices[0]?.items.some((item) => item.id === "US-calc")).toBe(true);
-    expect(plan.slices[0]?.items.some((item) => item.id === "US-recalc")).toBe(false);
+    expect(plan.slices[0]?.items.some((item) => item.id === "US-mark")).toBe(true);
+    expect(plan.slices[0]?.items.some((item) => item.id === "US-lock")).toBe(false);
   });
 
-  it("traces Alphorn 6 sentence 2 through to the midsize installment", () => {
-    const alphorn = workshops.find((workshop) => workshop.id === "alphorn")!;
-    const graph = buildTrace(alphorn);
-    const seen = connectedIds(graph, "sentence:A6-2");
-    expect(seen.has("story:US-calc")).toBe(true);
-    expect(seen.has("rule:R-inputs")).toBe(true);
-    expect(seen.has("example:EX-midsize")).toBe(true);
-    expect(seen.has("scenario:SC-midsize")).toBe(true);
-    const scenario = alphorn.scenarios.find((item) => item.id === "SC-midsize")!;
-    const gherkin = scenarioToGherkin(alphorn.title, scenario, "zh");
-    expect(gherkin).toContain("A6-2");
-    expect(gherkin).toContain("897.80 EUR");
-    expect(featureFile(alphorn.title, [scenario])).toContain("Feature:");
-    expect(junitSketch(scenario)).toContain("897.80");
-    expect(junitSketch(scenario)).toContain("Volkswagen ID.3");
+  it("traces Metropolis 2 sentence 6 through to the locked-seat example", () => {
+    const cinema = workshops.find((workshop) => workshop.id === "metropolis")!;
+    const graph = buildTrace(cinema);
+    const seen = connectedIds(graph, "sentence:M2-6");
+    expect(seen.has("story:US-lock")).toBe(true);
+    expect(seen.has("rule:R-count")).toBe(true);
+    expect(seen.has("example:EX-3of2")).toBe(true);
+    expect(seen.has("scenario:SC-EX-3of2")).toBe(true);
+    const scenario = cinema.scenarios.find((item) => item.id === "SC-EX-3of2")!;
+    const gherkin = scenarioToGherkin(cinema.title, scenario, "zh");
+    expect(gherkin).toContain("M2-6");
+    expect(gherkin).toContain("只剩 2 個位子");
+    expect(featureFile(cinema.title, [scenario])).toContain("Feature:");
+    expect(scenario.prose).toContain("只剩 2 個位子");
+    expect(scenario.rows?.[0]).toEqual(["3 張", "只剩 2 席"]);
   });
 
   it("does not draw a conditional into the happy path", () => {

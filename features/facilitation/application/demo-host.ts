@@ -156,96 +156,16 @@ const metropolisSteps: Step[] = [
   },
 ];
 
-const alphornSteps: Step[] = [
-  {
-    phase: "scope",
-    keys: ["細", "現在", "不畫", "先不"],
-    say: "範圍記成：細的故事、現在的做法、先不把軟體畫進來。請用業務員自己的詞。最順利的情況，第一句是什麼？",
-    picture: { upTo: 0 },
-    suggestions: [{ id: "start", label: "我先拿一份新合約，填上車子和價格。" }],
-  },
-  {
-    phase: "happy",
-    keys: ["填", "合約", "價格"],
-    say: "第 1 句我記成：業務員填寫合約，裡面有合約編號、車子和價格。這是你們用的詞嗎？",
-    picture: { upTo: 1 },
-    suggestions: [{ id: "calc", label: "接著我用價格、期數和利率算月付。" }],
-  },
-  {
-    phase: "happy",
-    keys: ["月付", "利率", "期數"],
-    say: "第 2 句：業務員計算月付。怎麼算出來是業務規則，我先標成實例對照候選，現在不展開公式。接下來發生什麼？",
-    picture: { upTo: 2 },
-    suggestions: [{ id: "offer", label: "我把合約報給客戶，他們同意就簽名。" }],
-  },
-  {
-    phase: "happy",
-    keys: ["報", "簽名", "同意"],
-    say: "同意的情況先分開記。第 3 句：業務員把合約報給客戶。第 4 句：客戶簽名並交回。我重述一次，這樣對嗎？",
-    picture: { upTo: 4 },
-    suggestions: [{ id: "support-first", label: "對。這些活動裡，哪些要系統做？" }],
-  },
-  {
-    phase: "backbone",
-    keys: ["系統", "哪些"],
-    say: "每一個活動問一次。選車、填約、算月付、報給客戶、簽名、轉交風險評估，都進系統。粗故事裡「要求報價」和「提出合約」合成一個目標：報價。這樣對嗎？",
-    picture: { upTo: 4 },
-    suggestions: [{ id: "yes-backbone", label: "對，報價是一個目標。如果他們不同意呢？" }],
-  },
-  {
-    phase: "alternatives",
-    keys: ["不同意", "拒絕"],
-    say: "不同意不要畫進這一則。我另開一則「客戶不收」，從不同的那一句改起。通常為什麼不收？",
-    picture: { upTo: 4 },
-    suggestions: [{ id: "high", label: "月付太高。我就把租期拉長再算一次，月付會變低。" }],
-  },
-  {
-    phase: "alternatives",
-    keys: ["太高", "拉長", "租期"],
-    say: "那一則的第 4 句是客戶拒絕，第 5 句是用更長的租期重算。跟順利路徑不同的地方用橘色，圖例寫在旁邊。月付太高是註記，不寫成如果。這是實例對照候選，現在不算數字。",
-    picture: { upTo: 4 },
-    suggestions: [{ id: "requirements", label: "好，先把這些寫成需求。" }],
-  },
-  {
-    phase: "requirements",
-    keys: ["需求", "寫成"],
-    say: "新句子各一則需求：填約、算新約月付、報給客戶、收下、不收、重算。算月付和重算有決策點，只標成實例對照，一次只談一則。",
-    picture: { upTo: 4 },
-    suggestions: [{ id: "map", label: "好，把這些排到故事地圖上。" }],
-  },
-  {
-    phase: "map",
-    keys: ["地圖", "好", "排"],
-    say: "",
-    picture: { upTo: 4 },
-    suggestions: [],
-    enterStoryMap: true,
-  },
-  {
-    phase: "map",
-    keys: ["確認", "切片"],
-    say: "收到確認。故事地圖在左邊的「故事地圖」。實例對照只會打開算月付和重算那兩則。",
-    picture: { upTo: 4 },
-    suggestions: [],
-    done: true,
-  },
-];
-
 const openings: Record<string, { say: string; suggestions: Suggestion[]; phase: FacilitationPhase }> = {
   metropolis: {
     phase: "scope",
     say: "我是主持人，也負責把故事畫下來。畫之前先約定範圍：這則要多細？講現在還是將來？軟體要不要畫進來？",
     suggestions: [{ id: "scope", label: "先講細的、現況、先不畫軟體。" }],
   },
-  alphorn: {
-    phase: "scope",
-    say: "我是主持人，也負責把故事畫下來。報價這段先約定範圍：要多細？講現在還是將來？系統要不要進來？",
-    suggestions: [{ id: "scope", label: "細一點，講現在怎麼報價，軟體先不要畫進來。" }],
-  },
 };
 
-function stepsFor(workshopId: string): Step[] {
-  return workshopId === "alphorn" ? alphornSteps : metropolisSteps;
+function stepsFor(): Step[] {
+  return metropolisSteps;
 }
 
 export function guideOpening(workshopId: string): { say: string; suggestions: Suggestion[]; phase: FacilitationPhase } {
@@ -297,7 +217,7 @@ export function guideReply(
   text: string,
   full: DomainStory,
 ): GuideReply {
-  const steps = stepsFor(workshop.id);
+  const steps = stepsFor();
   const step = steps[stepIndex];
   const previousPicture: Picture =
     stepIndex === 0 ? { upTo: 0, actorIds: [] } : steps[stepIndex - 1]!.picture;

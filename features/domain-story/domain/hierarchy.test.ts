@@ -11,19 +11,18 @@ import { workshops } from "@/features/workshop/domain/catalog";
 
 describe("story hierarchy", () => {
   const cinema = workshops.find((workshop) => workshop.id === "metropolis")!;
-  const leasing = workshops.find((workshop) => workshop.id === "alphorn")!;
 
   it("treats the sold-out ticket story as a sibling of the happy path under buying a ticket", () => {
     const parent = parentLink(cinema, "M3");
     expect(parent?.parentSentenceIds).toEqual(["M1-1"]);
     expect(siblingStories(cinema, "M3").map((story) => story.id)).toEqual(["M2"]);
-    expect(siblingStories(leasing, "A7").map((story) => story.id)).toEqual(["A6"]);
     expect(hierarchicalTraceId(cinema, "M2", "M2-4")).toBe("M1-1/M2-4");
   });
 
   it("builds a plain breadcrumb and counts what sits under a coarse sentence", () => {
     expect(breadcrumb(cinema, "M2").map((crumb) => crumb.label).join(" / ")).toContain("去看電影");
-    expect(breadcrumb(leasing, "A6").map((crumb) => crumb.label)).toEqual(["租一輛車", "報價", "報價，順利的一條路"]);
+    expect(breadcrumb(cinema, "M2").map((crumb) => crumb.label).at(0)).toBe("去看電影");
+    expect(breadcrumb(cinema, "M2").map((crumb) => crumb.label).at(-1)).toBe("售票，順利的一條路");
     const buying = coverageOf(cinema, "M1-1");
     expect(buying.finerStories).toBe(2);
     expect(buying.requirements).toBeGreaterThan(0);

@@ -49,7 +49,7 @@ Talespec is a workshop desk for domain storytelling. A facilitator and a domain 
 
 domain story → story map → example mapping → scenarios and Gherkin → trace back to the sentence
 
-The host can run without an API key. Two seeded workshops, a cinema and a car lease, are included. When `AI_PROVIDER` and `AI_MODEL` are set, the host and the writing helpers can call a model. Proposed sentences still have to pass the grammar check before they are drawn.
+The host can run without an API key. The seeded workshop is the cinema. When `AI_PROVIDER` and `AI_MODEL` are set, the host and the writing helpers can call a model. Proposed sentences still have to pass the grammar check before they are drawn.
 
 ## Features
 
