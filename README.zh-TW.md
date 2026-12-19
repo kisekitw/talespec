@@ -27,7 +27,7 @@
 <table>
   <tr>
     <td width="50%">
-      <img src="docs/screenshots/02b-replay-alphorn.png" alt="重述，麵包屑從粗的租車故事進到報價" />
+      <img src="docs/screenshots/02-replay.png" alt="重述售票故事，麵包屑從去看電影進到售票" />
     </td>
     <td width="50%">
       <img src="docs/screenshots/03-story-map.png" alt="故事地圖：骨幹從左到右，以及釋出橫線" />
@@ -73,7 +73,7 @@ Talespec 是領域故事的工作臺。主持人和領域專家把一件事說�
 
 **情境。** 先看具體的一筆。給開發的檔案和句子追溯標記收在後面。
 
-<img src="docs/screenshots/05-scenarios.png" alt="一筆租車情境" width="720" />
+<img src="docs/screenshots/05-scenarios.png" alt="一筆售票情境" width="720" />
 
 **追溯。** 需求段落、句子、故事、規則、例子、情境可以互相點回去。
 
