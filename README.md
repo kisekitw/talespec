@@ -27,7 +27,7 @@
 <table>
   <tr>
     <td width="50%">
-      <img src="docs/screenshots/02b-replay-alphorn.png" alt="Replay with a nested breadcrumb from the coarse lease story into the offer" />
+      <img src="docs/screenshots/02-replay.png" alt="Replay of the cinema ticket-selling story, nested under going to the movies" />
     </td>
     <td width="50%">
       <img src="docs/screenshots/03-story-map.png" alt="Story map with a left-to-right backbone and release lines" />
@@ -73,7 +73,7 @@ The host can run without an API key. The seeded workshop is the cinema. When `AI
 
 **Scenarios.** A concrete case first. The developer file, with its sentence trace tag, stays behind that view.
 
-<img src="docs/screenshots/05-scenarios.png" alt="A concrete leasing scenario" width="720" />
+<img src="docs/screenshots/05-scenarios.png" alt="A concrete cinema scenario" width="720" />
 
 **Trace.** Requirement passages, sentences, stories, rules, examples, and scenarios link both ways.
 
