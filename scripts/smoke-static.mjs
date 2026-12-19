@@ -14,8 +14,8 @@ import { chromium } from "@playwright/test";
 const base = (process.env.PAGES_BASE_PATH ?? "").replace(/\/$/, "");
 const root = path.resolve("out");
 const port = Number(process.env.SMOKE_PORT ?? 4173);
-const views = ["sources", "facilitate", "replay", "map", "examples", "scenarios", "trace", "artifacts"];
-const workshops = ["metropolis", "alphorn"];
+const views = ["story", "sources", "facilitate", "replay", "map", "examples", "scenarios", "trace", "artifacts"];
+const workshops = ["metropolis"];
 
 const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".txt": "text/plain", ".woff2": "font/woff2", ".json": "application/json" };
 

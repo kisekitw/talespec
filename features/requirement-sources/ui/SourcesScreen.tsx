@@ -82,7 +82,7 @@ export function SourcesScreen({ workshop }: { workshop: Workshop }) {
           </div>
         </div>
         <label
-          className={`inline-flex h-9 cursor-pointer items-center rounded-md bg-[#1570EF] px-3 text-sm font-medium text-white hover:bg-[#175CD3] focus-within:ring-2 focus-within:ring-[#1570EF] focus-within:ring-offset-2 ${busy ? "pointer-events-none opacity-50" : ""}`}
+          className={`inline-flex h-9 cursor-pointer items-center rounded-md bg-[#10069F] px-3 text-sm font-medium text-white hover:bg-[#10069F] focus-within:ring-2 focus-within:ring-[#10069F] focus-within:ring-offset-2 ${busy ? "pointer-events-none opacity-50" : ""}`}
         >
           {busy ? "正在讀取…" : "上傳需求資料"}
           <input
@@ -106,7 +106,7 @@ export function SourcesScreen({ workshop }: { workshop: Workshop }) {
       ) : null}
 
       {sources.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-600">
+        <p className="rounded-lg border border-dashed border-[#DBDAF1] bg-white p-6 text-sm text-[#555464]">
           還沒有需求資料。可以上傳 Markdown（.md）或 PowerPoint（.pptx）。
         </p>
       ) : null}
@@ -115,17 +115,17 @@ export function SourcesScreen({ workshop }: { workshop: Workshop }) {
         const own = reviews.filter((review) => review.source.id === source.id);
         const linked = own.filter((review) => review.status === "linked").length;
         return (
-          <section key={source.id} data-testid="source" aria-label={source.name} className="rounded-lg border border-slate-200 bg-white">
-            <header className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3">
+          <section key={source.id} data-testid="source" aria-label={source.name} className="rounded-lg border border-[#DBDAF1] bg-white">
+            <header className="flex flex-wrap items-center gap-2 border-b border-[#DBDAF1] px-4 py-3">
               <h2 className="font-semibold">{source.name}</h2>
               <Badge tone="brand">{source.kind === "slides" ? "簡報" : "Markdown"}</Badge>
-              <span className="text-xs text-slate-500" data-testid="source-progress">
+              <span className="text-xs text-[#555464]" data-testid="source-progress">
                 {own.length} 段，已對應 {linked} 段
               </span>
               <span className="flex-1" />
               {confirmRemove === source.id ? (
                 <>
-                  <span className="text-xs text-slate-600">移除後，這份資料和句子的對應也會一起拿掉。</span>
+                  <span className="text-xs text-[#555464]">移除後，這份資料和句子的對應也會一起拿掉。</span>
                   <Button type="button" size="sm" variant="outline" onClick={() => setConfirmRemove(null)}>
                     先不要
                   </Button>
@@ -151,7 +151,7 @@ export function SourcesScreen({ workshop }: { workshop: Workshop }) {
                 這份檔案有 {source.truncatedFrom} 段，只收了前 {source.passages.length} 段。後面的內容請拆成另一份檔案上傳。
               </p>
             ) : null}
-            <ol className="divide-y divide-slate-100">
+            <ol className="divide-y divide-[#EFF2F4]">
               {own.map((review) => (
                 <PassageRow
                   key={review.passage.id}
@@ -203,9 +203,9 @@ function PassageRow({
       data-testid="passage"
       data-state={review.status}
       aria-current={focused ? "true" : undefined}
-      className={`space-y-2 px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1570EF] ${focused ? "bg-amber-50" : ""} ${review.status === "dismissed" ? "opacity-60" : ""}`}
+      className={`space-y-2 px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#10069F] ${focused ? "bg-amber-50" : ""} ${review.status === "dismissed" ? "opacity-60" : ""}`}
     >
-      <p className="text-xs text-slate-500">{review.label}</p>
+      <p className="text-xs text-[#555464]">{review.label}</p>
       <p data-testid="passage-text" className="text-sm leading-6">{review.passage.text}</p>
 
       {review.status === "linked" ? (
@@ -224,7 +224,7 @@ function PassageRow({
       {review.status === "open" ? (
         <div className="flex flex-wrap items-center gap-2">
           <select
-            className="h-8 max-w-xl flex-1 rounded-md border border-slate-200 bg-white px-2 text-xs"
+            className="h-8 max-w-xl flex-1 rounded-md border border-[#DBDAF1] bg-white px-2 text-xs"
             aria-label={`這一段在講哪一句（${review.label}）`}
             value={choice}
             onChange={(event) => setChoice(event.target.value)}

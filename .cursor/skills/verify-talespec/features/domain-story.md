@@ -17,7 +17,7 @@ Passing this journey means the facilitation chat contains `第 4 句`, the open 
 2. On the card 大都會電影院, choose 打開. The app lands on 引導 for that workshop.
 3. Choose 從頭示範引導, then keep choosing the offered reply until the host says 第 4 句.
 4. Open 句子表（依據） under the picture.
-5. In the sidebar 工作區, choose 重述. Choose the story 售票，順利的一條路 from the 選擇故事 buttons, then 下一句 until the line is the fourth sentence. Choose 對.
+5. Open 輔助工具, then choose 重述. Choose the story 售票，順利的一條路 from the 選擇故事 buttons, then 下一句 until the line is the fourth sentence. Choose 對.
 
 ## Driving it with Playwright
 
@@ -32,7 +32,7 @@ The script does the path above against the recorded verification server. Selecto
 - `getByRole("button", { name: "從頭示範引導" })`, then `getByTestId("suggestion").first()` until `getByTestId("chat-log")` contains 第 4 句
 - `getByTestId("phase-indicator")` contains 約定範圍, and the step with `aria-current="step"` is 主要情境 (the list keeps every phase label). `getByTestId("pictogram")` visible
 - `locator("summary").filter({ hasText: "句子表（依據）" })`, then the table has 5 rows (header plus four sentences) and text 建議
-- Sidebar `getByRole("navigation", { name: "工作區" }).getByRole("link", { name: "重述", exact: true })` reaches `aria-current="page"`
+- Open `getByRole("button", { name: "輔助工具" })`, then `getByRole("navigation", { name: "輔助工具" }).getByRole("link", { name: "重述", exact: true })` reaches `aria-current="page"`
 - `getByRole("button", { name: "選擇故事：售票，順利的一條路", exact: true })`. The outline button is `故事大綱：售票，順利的一條路` and the breadcrumb button is `故事層級：售票，順利的一條路`. The visible title is the same on all three; the accessible name says which control it is. Do not use `nth()`.
 - `getByRole("button", { name: "下一句" })` four times, `getByTestId("replay-line")` contains 語言放映, then `getByRole("button", { name: "對", exact: true })` and the line contains 選定
 

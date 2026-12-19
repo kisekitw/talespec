@@ -25,7 +25,7 @@ npm run build
 
 Port is `VERIFY_PORT`, default **3476**. Ready means the script prints `doctor: ok` and `ready http://127.0.0.1:3476 ...`. Usable means the home document contains the heading 工作區, not merely that the port accepts TCP. The server exits on its own if that does not happen within about 20 seconds, and it stops the pid it just started.
 
-Empty state is a browser with no `talespec-v2` and no `talespec-ui`. The server stores nothing. An empty browser loads the two sample workshops from `features/workshop/domain/catalog.ts`: 大都會電影院 (`metropolis`) and 阿爾卑斯租車 (`alphorn`). Home lists them as articles with a link named 打開.
+Empty state is a browser with no `talespec-v2` and no `talespec-ui`. The server stores nothing. An empty browser loads the one sample workshop from `features/workshop/domain/catalog.ts`: 大都會電影院 (`metropolis`). Home lists it as an article with a link named 打開. An old `/w/alphorn/...` URL falls back to the cinema workshop.
 
 Three servers can run together because each has its own port:
 
@@ -71,9 +71,9 @@ The script reads `.run/server.port`, refuses a non-demo `/api/ai-status`, and op
 
 - locale `zh-TW`, viewport 1440×900, the same as `playwright.config.ts` (`mobile-layout` then sets 390×844)
 - `addInitScript` removes `talespec-v2` and `talespec-ui` once per context (a `sessionStorage` flag stops a reload from clearing the save)
-- home → the workshop card's 打開 → the sidebar link in `navigation` named 工作區
+- home → the workshop card's 打開 → the header steps in `navigation` named 工作區, or a supporting tool after 輔助工具 is opened
 
-Sidebar labels, in order: 需求資料, 引導, 重述, 故事地圖, 實例對照, 情境, 追溯, 成果. `e2e/support/workshop.ts` `openView` is the same click: the link's `aria-current` becomes `page`.
+Header steps, in order: 領域故事, 故事地圖, 實例對照, 情境, 成果. Supporting tools in the side panel: 需求資料, 引導, 重述, 追溯. `e2e/support/workshop.ts` `openView` is the same click: the link's `aria-current` becomes `page`.
 
 Prefer `getByRole` / `getByLabel`, then `getByTestId`. Test ids already in the app include `facilitate-screen`, `chat-log`, `suggestion`, `phase-indicator`, `pictogram`, `replay-line`, `map-screen`, `screen-tip`, `example-board`, `rule-card`, `scenario-prose`, `scenario-screen`, `gherkin`, `trace-screen`, `trace-node`. The feature file lists the ones that journey uses.
 
@@ -98,7 +98,7 @@ A journey that cannot see its sample precondition throws and leaves `failure.png
 
 Proof standard:
 
-- The path starts at home and uses the 打開 link and the sidebar. A deep URL is not the journey.
+- The path starts at home and uses the 打開 link and the header steps or the 輔助工具 panel. A deep URL is not the journey.
 - Capture the screen before or at the action and again when the resulting state is visible.
 - Read `talespec-v2` after the app has had a chance to save. The workshop screen writes that key itself. `page.evaluate` may read it. It may not assign it.
 - Demo mode is the only stand-in for a model. Do not fulfill `/api/facilitate` with a fake JSON body. Do not set `AI_API_KEY`.

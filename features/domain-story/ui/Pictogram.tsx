@@ -132,18 +132,18 @@ export function Pictogram({
   };
 
   return (
-    <figure className="overflow-hidden rounded-lg border border-slate-200 bg-white" data-testid="pictogram">
-      <figcaption className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 px-4 py-3">
+    <figure className="overflow-hidden rounded-lg border border-[#DBDAF1] bg-white" data-testid="pictogram">
+      <figcaption className="flex flex-wrap items-start justify-between gap-3 border-b border-[#DBDAF1] px-4 py-3">
         <div>
-          <p className="text-sm font-medium text-slate-900">{story.title}</p>
-          <p className="mt-1 max-w-3xl text-xs leading-5 text-slate-500">{story.setting}</p>
+          <p className="text-sm font-medium text-[#2B2A3E]">{story.title}</p>
+          <p className="mt-1 max-w-3xl text-xs leading-5 text-[#555464]">{story.setting}</p>
           {story.colorLegend ? <p className="mt-1 text-xs text-orange-700">{story.colorLegend}</p> : null}
         </div>
         <div className="flex items-center gap-1">
-          <Button type="button" size="icon" variant="outline" aria-label="縮小" onClick={() => setView((current) => ({ ...current, w: current.w * 1.15, h: current.h * 1.15 }))}>
+          <Button type="button" size="icon" variant="outline" title="縮小" aria-label="縮小" onClick={() => setView((current) => ({ ...current, w: current.w * 1.15, h: current.h * 1.15 }))}>
             <Minus className="h-4 w-4" />
           </Button>
-          <Button type="button" size="icon" variant="outline" aria-label="放大" onClick={() => setView((current) => ({ ...current, w: current.w * 0.85, h: current.h * 0.85 }))}>
+          <Button type="button" size="icon" variant="outline" title="放大" aria-label="放大" onClick={() => setView((current) => ({ ...current, w: current.w * 0.85, h: current.h * 0.85 }))}>
             <Plus className="h-4 w-4" />
           </Button>
           <Button type="button" size="sm" variant="outline" onClick={() => setView(fitted.current)}>
@@ -154,7 +154,7 @@ export function Pictogram({
       </figcaption>
       <div className="relative h-[560px] bg-[linear-gradient(to_right,#f1f5f9_1px,transparent_1px),linear-gradient(to_bottom,#f1f5f9_1px,transparent_1px)] bg-[size:24px_24px]">
         {!model || drawn.sentences.length === 0 ? (
-          <div className="grid h-full place-items-center px-6 text-center text-sm text-slate-500">
+          <div className="grid h-full place-items-center px-6 text-center text-sm text-[#555464]">
             {visibleThrough === 0 ? "從第一句開始。已經說過的句子會留在畫面上。" : "還沒有句子。請領域專家從第一句開始。"}
           </div>
         ) : (
@@ -198,7 +198,7 @@ export function Pictogram({
               ))}
             {model.edges.map((edge) => {
               const current = isCurrent([edge.sentenceId]);
-              const color = current ? "#1570EF" : edge.emphasis ? "#C2410C" : "#1e293b";
+              const color = current ? "#10069F" : edge.emphasis ? "#C2410C" : "#1e293b";
               const numberAt = edge.number ? pointAlong(edge.points, 28) : null;
               return (
                 <g key={edge.id}>
@@ -212,8 +212,8 @@ export function Pictogram({
                   />
                   {numberAt && edge.number ? (
                     <g>
-                      <circle cx={numberAt.x} cy={numberAt.y} r="13" fill="#fff" stroke="#1570EF" strokeWidth="1.6" />
-                      <text x={numberAt.x} y={numberAt.y + 5} textAnchor="middle" fontSize="13" fontWeight="600" fill="#175CD3">
+                      <circle cx={numberAt.x} cy={numberAt.y} r="13" fill="#fff" stroke="#10069F" strokeWidth="1.6" />
+                      <text x={numberAt.x} y={numberAt.y + 5} textAnchor="middle" fontSize="13" fontWeight="600" fill="#10069F">
                         {edge.number}
                       </text>
                     </g>
@@ -234,10 +234,10 @@ export function Pictogram({
               return (
                 <g key={node.id} transform={`translate(${node.x} ${node.y})`}>
                   {current && node.kind !== "note" ? (
-                    <rect x="4" y="0" width={node.width - 8} height="58" rx="10" fill="#eff6ff" stroke="#1570EF" strokeWidth="1.5" />
+                    <rect x="4" y="0" width={node.width - 8} height="58" rx="10" fill="#eff6ff" stroke="#10069F" strokeWidth="1.5" />
                   ) : null}
                   {node.kind === "actor" ? (
-                    <circle cx={node.width / 2} cy="28" r="24" fill="#eff6ff" stroke={current ? "#1570EF" : "#334155"} strokeWidth="1.6" />
+                    <circle cx={node.width / 2} cy="28" r="24" fill="#eff6ff" stroke={current ? "#10069F" : "#334155"} strokeWidth="1.6" />
                   ) : null}
                   {node.kind === "note" ? (
                     <rect width={node.width} height={node.height} rx="6" fill="#fffbeb" stroke="#d97706" strokeDasharray="4 3" />
@@ -282,8 +282,8 @@ export function Pictogram({
                       onDrill?.(edge.sentenceId);
                     }}
                   >
-                    <rect width="64" height="20" rx="10" fill="#fff" stroke="#1570EF" />
-                    <text x="32" y="14" textAnchor="middle" fontSize="11" fill="#175CD3">
+                    <rect width="64" height="20" rx="10" fill="#fff" stroke="#10069F" />
+                    <text x="32" y="14" textAnchor="middle" fontSize="11" fill="#10069F">
                       更細
                     </text>
                   </g>

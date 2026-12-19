@@ -1,22 +1,22 @@
 # Mobile layout
 
-The workshop shell is one layout for every screen. Below the `md` breakpoint (768px) the sidebar is off the page until 選單 opens it. At 1440×900 the sidebar stays in the page, 240px wide.
+The workshop shell is one layout for every screen. The five primary steps stay in the `#10069F` header. Supporting tools live in a side panel that stays closed until 輔助工具 opens it.
 
-Passing this journey means a 390×844 browser shows home with the 工作區 nav hidden, 選單 opens that nav, and neither home nor 故事地圖 makes the page wider than the viewport.
+Passing this journey means a 390×844 browser shows home with the 工作區 steps visible, 輔助工具 opens the supporting panel, and neither home nor 故事地圖 makes the page wider than the viewport.
 
 ## Sub-features
 
-- Menu button 選單 (`aria-expanded`, `aria-controls="workspace-nav"`)
-- Off-canvas sidebar, dismissed by 關閉選單, Escape, or choosing a destination
-- Top bar label 工作區 stays on one line
-- Wide panels (story map, tables) scroll inside themselves
+- Header steps 領域故事, 故事地圖, 實例對照, 情境, 成果
+- Tool button 輔助工具 (`aria-expanded`, `aria-controls="support-panel"`)
+- Side panel with 需求資料, 引導, 重述, 追溯, and a 故事地圖 preview
+- Wide panels (story map, tables) stay inside the phone width
 
 ## How to get to it (user POV)
 
 1. Set the viewport to 390×844.
-2. Open the home page. The sidebar links are not on screen. 選單 is.
-3. Choose 選單. The links 需求資料 through 成果 appear.
-4. Choose 故事地圖. The menu closes and the map is on screen. The page does not scroll sideways.
+2. Open the home page. The five steps are on screen. The supporting panel is not.
+3. Choose 輔助工具. The links 需求資料, 引導, 重述, 追溯 appear.
+4. Choose 故事地圖. The panel closes and the map is on screen. The page does not scroll sideways.
 
 ## Driving it with Playwright
 
@@ -29,15 +29,16 @@ The script sets the viewport itself. The context still starts at 1440×900.
 Selectors:
 
 - Home heading 工作區.
-- `getByRole("navigation", { name: "工作區" })` is hidden until 選單 is pressed, then visible.
-- `getByRole("button", { name: "選單", exact: true })` with `aria-expanded` `false`, then `true`. The backdrop is named 關閉選單, so the name match has to be exact.
+- `getByRole("navigation", { name: "工作區" })` is visible, including 故事地圖.
+- `getByRole("button", { name: "輔助工具", exact: true })` with `aria-expanded` `false`, then `true`.
+- `getByRole("navigation", { name: "輔助工具" })` is hidden until the button is pressed.
 - `document.documentElement.scrollWidth` is not greater than `clientWidth` on home and on the map.
-- After 故事地圖, the URL matches `/w/metropolis/map` and `map-screen` is visible. The nav is hidden again.
+- After 故事地圖, the URL matches `/w/metropolis/map` and `map-screen` is visible. The supporting panel is hidden again.
 
-Screenshots: `home.png` (sidebar collapsed), `menu-open.png` (the action), `story-map.png` (the map after the menu closes).
+Screenshots: `home.png` (panel collapsed), `menu-open.png` (the action), `story-map.png` (the map after the panel closes).
 
 ## Gotchas
 
 - Desktop journeys stay at 1440×900. Do not leave the viewport at 390×844 for another id. This script sets the size only inside this journey.
-- Home opens 大都會電影院, because that card is the first workshop and the shell's nav uses it when no workshop is selected. 阿爾卑斯租車 is not this journey's sample.
-- There is no menu on a 1440×900 window. A check that 選單 is visible at the desktop viewport is a failed run, not a missing button.
+- Home opens 大都會電影院, the only built-in sample. The shell's nav uses it when no workshop is selected.
+- The five steps stay visible at 1440×900. The supporting panel starts closed on desktop too.

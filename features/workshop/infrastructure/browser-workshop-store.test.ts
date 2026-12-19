@@ -36,6 +36,22 @@ describe("browser workshop store", () => {
     expect(createBrowserWorkshopStore(memoryStorage({ [STORAGE_KEY]: "{}" })).load()).toBeNull();
   });
 
+  it("drops a retired alphorn sample and keeps the other workshops", () => {
+    const saved = cloneWorkshops();
+    const storage = memoryStorage({
+      [STORAGE_KEY]: JSON.stringify([...saved, { ...saved[0]!, id: "alphorn", title: "阿爾卑斯租車" }]),
+    });
+    expect(createBrowserWorkshopStore(storage).load()).toEqual(saved);
+  });
+
+  it("loads nothing when the only saved workshop is the retired alphorn sample", () => {
+    const sample = cloneWorkshops()[0]!;
+    const storage = memoryStorage({
+      [STORAGE_KEY]: JSON.stringify([{ ...sample, id: "alphorn", title: "阿爾卑斯租車" }]),
+    });
+    expect(createBrowserWorkshopStore(storage).load()).toBeNull();
+  });
+
   it("clears what it saved", () => {
     const storage = memoryStorage();
     const store = createBrowserWorkshopStore(storage);

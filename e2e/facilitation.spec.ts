@@ -119,7 +119,7 @@ test.describe("live facilitator (model replaced at the API)", () => {
     await page.getByRole("button", { name: "送出", exact: true }).click();
     const pending = page.getByTestId("sentence-proposal");
     await expect(pending).toHaveAttribute("data-state", "proposed");
-    await expect(pending.getByRole("button", { name: ticket.natural })).toHaveClass(/text-slate-400/);
+    await expect(pending.getByRole("button", { name: ticket.natural })).toHaveClass(/text-\[#555464\]/);
     await expect(page.getByRole("button", { name: "全部畫上" })).toHaveCount(0);
     await expect(page.getByTestId("pictogram")).not.toContainText("印出");
 

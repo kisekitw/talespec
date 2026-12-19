@@ -23,7 +23,7 @@ export function PendingProposals({
   if (pending.length === 0) return null;
 
   return (
-    <div className="mt-2 space-y-2">
+    <div className="mt-2 space-y-2 rounded-md bg-[#F6F5FC] p-3">
       {pending.length >= 2 ? (
         <button
           type="button"
@@ -31,9 +31,10 @@ export function PendingProposals({
           title="全部畫上"
           onMouseDown={(event) => event.preventDefault()}
           onClick={onAcceptAll}
-          className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+          className="inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-md px-2 text-sm text-[#10069F] hover:bg-[#E9EBFA]"
         >
           <CheckCheck className="h-4 w-4" aria-hidden />
+          全部畫上
         </button>
       ) : null}
       {pending.map((proposal) => {
@@ -46,13 +47,13 @@ export function PendingProposals({
                 value={proposal.draft.natural}
                 onChange={(event) => onEdit(proposal.id, event.target.value)}
                 onBlur={() => setEditingId(null)}
-                className="min-w-0 flex-1 bg-transparent text-sm text-slate-400 outline-none"
+                className="min-h-11 min-w-0 flex-1 bg-transparent text-base leading-6 text-[#555464] outline-none"
               />
             ) : (
               <button
                 type="button"
                 onClick={() => setEditingId(proposal.id)}
-                className="min-w-0 flex-1 break-words text-left text-sm text-slate-400"
+                className="min-h-11 min-w-0 flex-1 break-words text-left text-base leading-6 text-[#555464]"
               >
                 {proposal.draft.natural}
               </button>
@@ -63,9 +64,9 @@ export function PendingProposals({
               title="畫上這句"
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => onAccept(proposal.id)}
-              className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-md text-[#10069F] hover:bg-[#E9EBFA]"
             >
-              <Check className="h-4 w-4" aria-hidden />
+              <Check className="h-5 w-5" aria-hidden />
             </button>
             <button
               type="button"
@@ -73,11 +74,11 @@ export function PendingProposals({
               title="先不畫"
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => onReject(proposal.id)}
-              className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-md text-[#2B2A3E] hover:bg-[#EFF2F4]"
             >
-              <X className="h-4 w-4" aria-hidden />
+              <X className="h-5 w-5" aria-hidden />
             </button>
-            {problem ? <p className="basis-full text-xs text-slate-400">{problem}</p> : null}
+            {problem ? <p className="basis-full text-sm leading-6 text-[#555464]">{problem}</p> : null}
           </div>
         );
       })}

@@ -2,7 +2,7 @@ import type { DecisionTag } from "@/shared/kernel/decision-tag";
 
 /** Domain model for a Domain Storytelling workshop.
  *  The sentence is the source of truth. Diagrams, maps, and scenarios are derived.
- *  Sentence ids follow the book: `A6-2` is Alphorn 6, sentence 2.
+ *  Sentence ids follow the book: `M2-6` is Metropolis 2, sentence 6.
  */
 
 export type Granularity = "coarse" | "medium" | "fine";
@@ -97,7 +97,7 @@ export type StoryGroup = {
 
 export type DomainStory = {
   id: string;
-  /** Book name, e.g. "Metropolis 2" or "Alphorn 6". */
+  /** Book name, e.g. "Metropolis 2". */
   code: string;
   title: string;
   titleEn: string;

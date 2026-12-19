@@ -5,7 +5,6 @@ import type { Workshop } from "@/features/workshop/domain/workshop";
 import { buildPlanningDocument, placeOfSentence, planningDocument, renderPlanningMarkdown } from "./planning";
 
 const now = new Date("2026-12-09T01:00:00Z");
-const alphorn = workshops.find((workshop) => workshop.id === "alphorn")!;
 const metropolis = workshops.find((workshop) => workshop.id === "metropolis")!;
 
 function section(markdown: string, start: string, end?: string): string {
@@ -22,7 +21,7 @@ function idsIn(workshop: Workshop): Set<string> {
   return new Set(workshop.stories.flatMap((story) => story.sentences.map((sentence) => sentence.id)));
 }
 
-describe.each([alphorn, metropolis])("planning document for $id", (workshop) => {
+describe.each([metropolis])("planning document for $id", (workshop) => {
   const known = idsIn(workshop);
   const planning = planningDocument(workshop);
   const markdown = renderPlanningMarkdown(planning, workshop, now);
@@ -65,56 +64,57 @@ describe.each([alphorn, metropolis])("planning document for $id", (workshop) => 
   });
 });
 
-describe("alphorn planning file", () => {
-  const planning = planningDocument(alphorn);
-  const markdown = buildPlanningDocument(alphorn, now).content;
+describe("metropolis planning file details", () => {
+  const planning = planningDocument(metropolis);
+  const markdown = buildPlanningDocument(metropolis, now).content;
 
   it("uses the focus story as the use-case example and keeps unplaced sentences", () => {
-    expect(planning.useCases[0]?.id).toBe("A6");
-    expect(placeOfSentence(alphorn, "A6-2")).toBe("system");
+    expect(planning.useCases[0]?.id).toBe("M2");
+    expect(placeOfSentence(metropolis, "M2-6")).toBe("system");
     const usecase = section(markdown, "## 用例（UC）", "## 驗收條件（AC）");
-    expect(usecase.indexOf("A6-1")).toBeLessThan(usecase.indexOf("A1-1"));
-    expect(usecase).toContain("A6-2");
+    expect(usecase.indexOf("M2-1")).toBeLessThan(usecase.indexOf("M1-1"));
+    expect(usecase).toContain("M2-6");
     expect(usecase).toContain("（系統）");
-    expect(placeOfSentence(alphorn, "A1-2")).toBe("unplaced");
-    expect(usecase).toContain("A1-2");
+    expect(placeOfSentence(metropolis, "M1-2")).toBe("unplaced");
+    expect(usecase).toContain("M1-2");
     expect(usecase).toContain("（尚未放上故事地圖）");
   });
 
-  it("traces the acceptance example to A6-2 and leaves it unagreed", () => {
-    const rule = planning.acceptanceCriteria.find((item) => item.id === "R-inputs");
-    const example = planning.acceptanceCriteria.find((item) => item.id === "EX-midsize");
-    expect(rule?.sentenceIds).toEqual(["A6-2"]);
-    expect(example?.status).toBe("未標同意");
-    expect(example?.parentId).toBe("R-inputs");
+  it("traces the acceptance example to M2-6 and leaves it unagreed", () => {
+    const rule = planning.acceptanceCriteria.find((item) => item.id === "R-count");
+    const example = planning.acceptanceCriteria.find((item) => item.id === "EX-3of2");
+    expect(rule?.sentenceIds).toEqual(["M2-6"]);
+    expect(example?.status).toBe("結果未定");
+    expect(example?.parentId).toBe("R-count");
     const acceptance = section(markdown, "## 驗收條件（AC）", "## 測試案例（TC）");
-    expect(acceptance.indexOf("月付是用價格、租期和利率算出來的。")).toBeLessThan(acceptance.indexOf("把租期拉長"));
+    expect(acceptance).toContain("想買的張數，等於被鎖住的座位數。");
+    expect(acceptance).toContain("想買 3 張，只剩 2 席");
   });
 
-  it("traces the test example to A6-2 and names the feature file", () => {
-    const scenario = planning.testCases.find((item) => item.id === "SC-midsize");
-    expect(scenario?.sentenceIds).toEqual(["A6-2"]);
-    expect(scenario?.status).toBe("未標同意");
-    expect(planning.testCases[0]?.id).toBe("SC-midsize");
+  it("traces the test example to M2-6 and names the feature file", () => {
+    const scenario = planning.testCases.find((item) => item.id === "SC-EX-3of2");
+    expect(scenario?.sentenceIds).toEqual(["M2-6"]);
+    expect(scenario?.status).toBe("結果未定");
+    expect(planning.testCases[0]?.id).toBe("SC-EX-3of2");
     const tests = section(markdown, "## 測試案例（TC）", "## 功能需求（FR）");
-    expect(tests).toContain("features/alphorn.feature");
-    expect(tests).toContain("A6-2");
+    expect(tests).toContain("features/metropolis.feature");
+    expect(tests).toContain("M2-6");
   });
 
   it("lists kite steps, including a step with no stories, and sea-level stories", () => {
-    const fill = planning.functionalRequirements.find((item) => item.id === "ST-fill");
-    const calc = planning.functionalRequirements.find((item) => item.id === "US-calc");
-    expect(fill?.level).toBe("風箏");
-    expect(fill?.sentenceIds).toEqual(["A6-1"]);
-    expect(calc?.level).toBe("海平面");
-    expect(calc?.parentId).toBe("ST-calc");
-    expect(calc?.sentenceIds).toEqual(["A6-2"]);
+    const plan = planning.functionalRequirements.find((item) => item.id === "MS-plan");
+    const lock = planning.functionalRequirements.find((item) => item.id === "US-lock");
+    expect(plan?.level).toBe("風箏");
+    expect(plan?.sentenceIds).toEqual(["M2-2"]);
+    expect(lock?.level).toBe("海平面");
+    expect(lock?.parentId).toBe("MS-mark");
+    expect(lock?.sentenceIds).toEqual(["M2-6"]);
     const later = section(markdown, "### 本版不做", "### 範圍註記");
-    expect(later).toContain("用不同條件重算月付");
-    expect(later).not.toContain("計算新合約的月付");
+    expect(later).toContain("自動鎖定可用座位");
+    expect(later).not.toContain("標記已售");
     const functional = section(markdown, "## 功能需求（FR）", "## 非功能需求（NFR）");
-    expect(functional).toContain("計算新合約的月付");
-    expect(functional).toContain("用不同條件重算月付");
+    expect(functional).toContain("標記已售");
+    expect(functional).toContain("自動鎖定可用座位");
   });
 });
 
@@ -140,27 +140,27 @@ describe("planning file safety", () => {
     const transcript = "TRANSCRIPT-SECRET-TOKEN";
     const linked = linkPassage(
       addSource(
-        { ...alphorn, transcript: [{ id: "secret", role: "expert", text: transcript }] },
+        { ...metropolis, transcript: [{ id: "secret", role: "expert", text: transcript }] },
         {
           id: "src",
-          name: "租車需求.md",
+          name: "售票需求.md",
           kind: "markdown",
           importedAt: "",
-          passages: [{ id: "src-p1", sourceId: "src", locator: { kind: "markdown", headingPath: ["算月付"], line: 12 }, text: token }],
+          passages: [{ id: "src-p1", sourceId: "src", locator: { kind: "markdown", headingPath: ["標成已售"], line: 12 }, text: token }],
         },
       ),
       "src-p1",
-      "A6-2",
+      "M2-6",
     );
     const markdown = buildPlanningDocument(linked, now).content;
     expect(markdown).not.toContain(token);
     expect(markdown).not.toContain(transcript);
-    expect(markdown).toContain("租車需求.md › 算月付 · 第 12 行");
+    expect(markdown).toContain("售票需求.md › 標成已售 · 第 12 行");
   });
 
   it("flattens a sentence so a pipe or a new line cannot break the table", () => {
-    const copy = structuredClone(alphorn);
-    const sentence = copy.stories.flatMap((story) => story.sentences).find((item) => item.id === "A6-1")!;
+    const copy = structuredClone(metropolis);
+    const sentence = copy.stories.flatMap((story) => story.sentences).find((item) => item.id === "M2-2")!;
     sentence.natural = "價格|期數\n=SUM(1)";
     const markdown = buildPlanningDocument(copy, now).content;
     expect(markdown).toContain("價格\\|期數 =SUM(1)");
@@ -168,20 +168,20 @@ describe("planning file safety", () => {
   });
 
   it("marks a sentence that is both on a system step and a scope note as a conflict", () => {
-    const copy = structuredClone(alphorn);
-    copy.map.keptWithPeople.push({ sentenceId: "A6-2", reason: "測試用的衝突。" });
-    expect(placeOfSentence(copy, "A6-2")).toBe("conflict");
+    const copy = structuredClone(metropolis);
+    copy.map.keptWithPeople.push({ sentenceId: "M2-6", reason: "測試用的衝突。" });
+    expect(placeOfSentence(copy, "M2-6")).toBe("conflict");
     expect(buildPlanningDocument(copy, now).content).toContain("（互相矛盾）");
   });
 
   it("lists a step the map says the system does not support under 系統不做, not under 功能需求", () => {
-    const copy = structuredClone(alphorn);
-    const step = copy.map.backbones.flatMap((backbone) => backbone.steps).find((item) => item.id === "ST-fill")!;
+    const copy = structuredClone(metropolis);
+    const step = copy.map.backbones.flatMap((backbone) => backbone.steps).find((item) => item.id === "MS-plan")!;
     step.systemSupported = false;
     const planning = planningDocument(copy);
-    expect(planning.willNotDo.some((item) => item.id === "ST-fill" && item.status === "已排除")).toBe(true);
-    expect(planning.functionalRequirements.some((item) => item.id === "ST-fill")).toBe(false);
+    expect(planning.willNotDo.some((item) => item.id === "MS-plan" && item.status === "已排除")).toBe(true);
+    expect(planning.functionalRequirements.some((item) => item.id === "MS-plan")).toBe(false);
     const markdown = renderPlanningMarkdown(planning, copy, now);
-    expect(section(markdown, "### 系統不做", "### 本版不做")).toContain("填寫合約");
+    expect(section(markdown, "### 系統不做", "### 本版不做")).toContain("拿出這一場的座位表");
   });
 });

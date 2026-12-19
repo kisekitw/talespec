@@ -111,7 +111,7 @@ Every folder under `.github/skills/` is loaded as a facilitator skill. `npm test
 
 Do not write tests or features that assume these already work:
 
-- Demo facilitation does not write its sentences back to the workshop, so a demo story does not flow into the map or examples. The e2e main flow continues on the car-rental demo for that reason.
+- Demo facilitation does not write its sentences back to the workshop, so a demo story does not flow into the map or examples. The e2e main flow continues on the cinema demo for that reason.
 - In live mode the story-map phase still runs the scripted session in `features/story-map/application/map-facilitation.ts`; the `mapping-user-stories` skill is loaded but not reached from the screen.
 - In live mode a sentence the model proposes stays pending until the expert accepts it, by a short reply or the icon on that row. The guided picture is still not written back to the workshop.
 - The GitHub Pages site (https://kisekitw.github.io/talespec/) is a static export: demo mode only, no `/api` routes, workshops saved in the visitor's browser. Every screen must keep working when `/api` is missing (the HTTP adapters fall back to demo), and a new workshop route must be listed by `generateStaticParams` in `app/w/[workshopId]/[view]/page.tsx`.

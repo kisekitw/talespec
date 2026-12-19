@@ -36,7 +36,7 @@ export function ArtifactsScreen({ workshop }: { workshop: Workshop }) {
     <div data-testid="artifacts-screen" className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-semibold text-4xl">成果</h1>
+          <h1 className="text-2xl font-semibold leading-8">成果</h1>
           <div className="mt-1">
             <ScreenTip
               id="artifacts"
@@ -47,6 +47,7 @@ export function ArtifactsScreen({ workshop }: { workshop: Workshop }) {
         </div>
         <Button
           type="button"
+          title="下載全部（.zip）"
           onClick={() => {
             const result = exportArtifacts(workshop, services);
             download(result.fileName, result.bytes, "application/zip");
@@ -58,14 +59,14 @@ export function ArtifactsScreen({ workshop }: { workshop: Workshop }) {
       </div>
 
       {open.length ? (
-        <section role="status" data-testid="open-items" className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <section role="status" data-testid="open-items" className="rounded-md border border-[#DBDAF1] bg-[#F6F5FC] px-4 py-3 text-base leading-6 text-[#2B2A3E]">
           <p className="font-medium">還有 {open.length} 件事沒有決定，成果裡會標成待確認：</p>
           <ul className="mt-1 list-disc pl-5">
             {open.slice(0, 5).map((item) => (
               <li key={item}>{item}</li>
             ))}
           </ul>
-          {open.length > 5 ? <p className="mt-1 text-xs">其餘 {open.length - 5} 件列在摘要的「還沒決定的事」。</p> : null}
+          {open.length > 5 ? <p className="mt-1 text-sm">其餘 {open.length - 5} 件列在摘要的「還沒決定的事」。</p> : null}
         </section>
       ) : null}
 
@@ -78,18 +79,18 @@ export function ArtifactsScreen({ workshop }: { workshop: Workshop }) {
               aria-current={file.path === current.path ? "true" : undefined}
               data-testid="artifact-file"
               onClick={() => setShown(file.path)}
-              className={`block w-full rounded-md px-3 py-2 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1570EF] ${
-                file.path === current.path ? "bg-blue-50 text-[#175CD3]" : "hover:bg-slate-100"
+              className={`block min-h-11 w-full rounded-md px-3 py-2 text-left text-base leading-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10069F] ${
+                file.path === current.path ? "bg-[#E9EBFA] font-semibold text-[#10069F]" : "hover:bg-[#EFF2F4]"
               }`}
             >
               <span className="block font-medium">{file.title}</span>
-              <span className="block text-xs text-slate-500">{file.path}</span>
+              <span className="block text-sm text-[#555464]">{file.path}</span>
             </button>
           ))}
         </nav>
-        <section aria-label={current.title} className="min-w-0 rounded-lg border border-slate-200 bg-white">
-          <header className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-2">
-            <h2 className="text-sm font-medium">{current.title}</h2>
+        <section aria-label={current.title} className="min-w-0 rounded-lg border border-[#DBDAF1] bg-white">
+          <header className="flex items-center justify-between gap-2 border-b border-[#DBDAF1] px-4 py-2">
+            <h2 className="text-sm font-medium leading-6">{current.title}</h2>
             <Button
               type="button"
               size="sm"
@@ -99,7 +100,7 @@ export function ArtifactsScreen({ workshop }: { workshop: Workshop }) {
               只下載這一份
             </Button>
           </header>
-          <pre data-testid="artifact-preview" className="max-h-[60vh] overflow-auto whitespace-pre-wrap p-4 text-xs leading-5">
+          <pre data-testid="artifact-preview" className="max-h-[60vh] overflow-auto whitespace-pre-wrap p-4 text-sm leading-6">
             {current.content.replace(/^﻿/, "")}
           </pre>
         </section>

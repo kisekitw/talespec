@@ -5,7 +5,7 @@ const ruleHeader = (page: Page, index: number) => rules(page).nth(index).locator
 
 test.describe("example mapping", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/w/alphorn/examples?story=US-calc");
+    await page.goto("/w/metropolis/examples?story=US-lock");
     await expect(page.getByTestId("example-board")).toBeVisible();
   });
 
@@ -18,8 +18,8 @@ test.describe("example mapping", () => {
 
     await ruleHeader(page, 0).click();
     await expect(ruleHeader(page, 0)).toHaveAttribute("aria-expanded", "true");
-    await expect(page.getByLabel("例子標題").first()).toHaveValue(/中型車/);
-    await expect(page.getByLabel("例子內容").first()).toHaveValue(/897\.80/);
+    await expect(page.getByLabel("例子標題").first()).toHaveValue(/想買 3 張/);
+    await expect(page.getByLabel("例子內容").first()).toHaveValue(/只剩 2 個位子/);
   });
 
   test("all rules can be opened and closed at once", async ({ page }) => {
@@ -101,8 +101,8 @@ test.describe("example mapping", () => {
     await expect(rules(page)).toHaveCount(2);
     await page.evaluate(() => {
       const saved = JSON.parse(localStorage.getItem("talespec-v2")!);
-      const board = saved.find((workshop: { id: string }) => workshop.id === "alphorn").exampleMaps.find(
-        (map: { userStoryId: string }) => map.userStoryId === "US-calc",
+      const board = saved.find((workshop: { id: string }) => workshop.id === "metropolis").exampleMaps.find(
+        (map: { userStoryId: string }) => map.userStoryId === "US-lock",
       );
       board.rules.splice(1, 0, { id: "host-rule", text: "主持人提的規則", proposed: true });
       localStorage.setItem("talespec-v2", JSON.stringify(saved));

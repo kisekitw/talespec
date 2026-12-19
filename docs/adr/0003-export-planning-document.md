@@ -35,7 +35,7 @@ Only `已確認` and `已同意` mean the expert agreed (`features/artifacts/dom
 | Non-functional requirement | No field, no type, no skill step. | None. | None. |
 | Out of scope | No out-of-scope type. The nearest list is `StoryMap.keptWithPeople` (model lines 42-43), shown on the map as 「先留在人身上，不進這張系統骨幹」 (`features/story-map/ui/MapScreen.tsx` lines 153-159). `buildArtifacts` does not read it. | None. The reason is free text. | `keptWithPeople.sentenceId`. |
 
-Worked numbers from the seeded Alphorn workshop, so the meeting can see the mapping on real rows.
+Worked numbers from the seeded Alphorn workshop, so the meeting can see the mapping on real rows. That sample was later removed; the cinema workshop is now the only built-in sample. The notes below record the decision as it was made.
 
 - Focus story `A6` (`features/workshop/domain/samples/alphorn.ts` lines 200-207 and 408) is the use-case example. `A6-1` through `A6-4` are all on `systemSupported` steps (lines 467-518). The spoken lines are the flow: 「業務員拿出一份新合約…」, 「業務員依價格、期數和利率，算出這份合約的月付。」, 「業務員把合約報給客戶。」, 「客戶簽名，把合約交回業務員。」 (lines 239, 255, 272, 280).
 - The acceptance-criterion example is rule `R-inputs`, 「月付是用價格、租期和利率算出來的。」, with example `EX-midsize` (lines 577-600). The map's only sentence id is `A6-2` (line 574).

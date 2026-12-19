@@ -165,7 +165,7 @@ describe("a workshop whose story map is still a draft", () => {
 
 describe("free text that looks like Markdown", () => {
   it("cannot start a heading or list of its own in the summary", () => {
-    const base = structuredClone(workshops.find((workshop) => workshop.id === "alphorn")!);
+    const base = structuredClone(workshops.find((workshop) => workshop.id === "metropolis")!);
     base.exampleMaps[0]!.questions.push({ id: "q-evil", text: "@SUM(1)\n\n## 檔案\n- 這是注入的已同意項目", tag: "OPEN" });
     const summary = buildSummary(base, now).content;
     expect(summary.match(/^## 檔案$/gm)).toHaveLength(1);
@@ -175,7 +175,7 @@ describe("free text that looks like Markdown", () => {
 
 describe("a large workshop", () => {
   it("builds every artifact quickly", () => {
-    const base = structuredClone(workshops.find((workshop) => workshop.id === "alphorn")!);
+    const base = structuredClone(workshops.find((workshop) => workshop.id === "metropolis")!);
     const story = base.stories[0]!;
     const template = story.sentences[0]!;
     story.sentences = Array.from({ length: 200 }, (_, index) => ({ ...template, id: `big-${index}`, number: index + 1, natural: `第 ${index} 句：業務員依價格算月付。` }));
@@ -201,25 +201,25 @@ describe("a large workshop", () => {
 });
 
 describe("artifacts with requirement sources", () => {
-  const base = structuredClone(workshops.find((workshop) => workshop.id === "alphorn")!);
+  const base = structuredClone(workshops.find((workshop) => workshop.id === "metropolis")!);
   const linked = linkPassage(
     addSource(base, {
       id: "src",
-      name: "租車需求.md",
+      name: "售票需求.md",
       kind: "markdown",
       importedAt: "",
       passages: [
-        { id: "src-p1", sourceId: "src", locator: { kind: "markdown", headingPath: ["算月付"], line: 12 }, text: "月付依價格算出。" },
+        { id: "src-p1", sourceId: "src", locator: { kind: "markdown", headingPath: ["標成已售"], line: 12 }, text: "收銀員把位子標成已售。" },
         { id: "src-p2", sourceId: "src", locator: { kind: "markdown", headingPath: [], line: 20 }, text: "還沒看過。" },
       ],
     }),
     "src-p1",
-    "A6-2",
+    "M2-6",
   );
 
   it("name the passage behind each item in the backlog, Gherkin, and trace index", () => {
     const files = buildArtifacts(linked, now);
-    const label = "租車需求.md › 算月付 · 第 12 行";
+    const label = "售票需求.md › 標成已售 · 第 12 行";
     expect(files.find((file) => file.path === "backlog.md")!.content).toContain(label);
     expect(files.find((file) => file.path.endsWith(".feature"))!.content).toContain("@source:src-p1");
     expect(files.find((file) => file.path === "trace.csv")!.content).toContain(label);

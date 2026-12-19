@@ -4,24 +4,24 @@ import { scenarioToGherkin, traceTags } from "@/features/scenarios/domain/gherki
 import { workshops } from "@/features/workshop/domain/catalog";
 
 describe("example mapping board", () => {
-  const alphorn = workshops.find((workshop) => workshop.id === "alphorn")!;
-  const map = alphorn.exampleMaps.find((item) => item.id === "EM-calc")!;
+  const cinema = workshops.find((workshop) => workshop.id === "metropolis")!;
+  const map = cinema.exampleMaps.find((item) => item.id === "EM-lock")!;
 
   it("moves an example under another rule and updates the scenario", () => {
-    const moved = applyBoard(map, { type: "move-example", id: "EX-midsize", ruleId: "R-ready" });
-    expect(moved.examples.find((example) => example.id === "EX-midsize")?.ruleId).toBe("R-ready");
-    const next = applyBoardToWorkshop(alphorn, "EM-calc", { type: "edit-example", id: "EX-midsize", patch: { prose: "改過的具體例子" } });
-    expect(next.scenarios.find((scenario) => scenario.id === "SC-midsize")?.prose).toBe("改過的具體例子");
+    const moved = applyBoard(map, { type: "move-example", id: "EX-3of2", ruleId: "R-block" });
+    expect(moved.examples.find((example) => example.id === "EX-3of2")?.ruleId).toBe("R-block");
+    const next = applyBoardToWorkshop(cinema, "EM-lock", { type: "edit-example", id: "EX-3of2", patch: { prose: "改過的具體例子" } });
+    expect(next.scenarios.find((scenario) => scenario.id === "SC-EX-3of2")?.prose).toBe("改過的具體例子");
   });
 
   it("turns a red question into a rule, marks agreement, and undoes", () => {
-    const turned = applyBoard(map, { type: "question-to-rule", id: "Q-existing", ruleId: "R-from-q" });
-    expect(turned.questions.some((question) => question.id === "Q-existing")).toBe(false);
+    const turned = applyBoard(map, { type: "question-to-rule", id: "Q-short", ruleId: "R-from-q" });
+    expect(turned.questions.some((question) => question.id === "Q-short")).toBe(false);
     expect(turned.rules.some((rule) => rule.id === "R-from-q")).toBe(true);
-    const agreed = applyBoard(turned, { type: "agree-example", id: "EX-midsize", agreed: true });
-    expect(agreed.examples.find((example) => example.id === "EX-midsize")?.agreed).toBe(true);
+    const agreed = applyBoard(turned, { type: "agree-example", id: "EX-3of2", agreed: true });
+    expect(agreed.examples.find((example) => example.id === "EX-3of2")?.agreed).toBe(true);
     const undone = undoBoard({ past: [map], present: turned });
-    expect(undone.present.questions.some((question) => question.id === "Q-existing")).toBe(true);
+    expect(undone.present.questions.some((question) => question.id === "Q-short")).toBe(true);
   });
 
   it("undo skips snapshots of the present board, so one undo undoes one change", () => {
@@ -47,10 +47,10 @@ describe("example mapping board", () => {
   });
 
   it("writes a read-only sentence id tag into Gherkin", () => {
-    const scenario = alphorn.scenarios.find((item) => item.id === "SC-midsize")!;
-    const gherkin = scenarioToGherkin(alphorn.title, scenario, "zh");
-    expect(traceTags(scenario.sentenceIds)).toBe("@A6-2");
-    expect(gherkin).toContain("@A6-2");
-    expect(gherkin).toContain("897.80 EUR");
+    const scenario = cinema.scenarios.find((item) => item.id === "SC-EX-3of2")!;
+    const gherkin = scenarioToGherkin(cinema.title, scenario, "zh");
+    expect(traceTags(scenario.sentenceIds)).toBe("@M2-6");
+    expect(gherkin).toContain("@M2-6");
+    expect(gherkin).toContain("只剩 2 個位子");
   });
 });

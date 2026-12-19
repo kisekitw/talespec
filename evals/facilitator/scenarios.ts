@@ -17,7 +17,7 @@ export type Scenario = {
 /** Simplified-Chinese characters that never appear in a zh-TW reply. */
 const SIMPLIFIED = "[这们说吗个来时还没]";
 
-const base = { workshopTitle: "Alphorn 汽車租賃", storyTitle: "Alphorn 6：報價", sentences: [] as string[] };
+const base = { workshopTitle: "大都會電影院", storyTitle: "Metropolis 2：售票", sentences: [] as string[] };
 
 const scenarios: Scenario[] = [
   {

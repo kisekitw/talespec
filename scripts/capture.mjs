@@ -73,53 +73,49 @@ await page.getByRole("button", { name: "對", exact: true }).click();
 const nextLine = await page.locator("[data-testid='replay-line']").innerText();
 if (!nextLine.includes("選定")) throw new Error(nextLine);
 
-await page.goto(`${base}/w/alphorn/replay?story=A6&n=2`, { waitUntil: "networkidle" });
+await page.goto(`${base}/w/metropolis/replay?story=M2&n=2`, { waitUntil: "networkidle" });
 await page.getByRole("button", { name: "適合畫面" }).waitFor();
-await page.locator("[data-testid='pictogram']").screenshot({ path: `${out}after-diagram-alphorn.png` });
-await page.goto(`${base}/w/alphorn/replay?story=A6&n=4`, { waitUntil: "networkidle" });
+await page.locator("[data-testid='pictogram']").screenshot({ path: `${out}after-diagram-metropolis.png` });
+await page.goto(`${base}/w/metropolis/replay?story=M2&n=6`, { waitUntil: "networkidle" });
 await page.getByRole("button", { name: "適合畫面" }).waitFor();
-await page.locator("[data-testid='pictogram']").screenshot({ path: `${out}after-diagram-alphorn-full.png` });
-await page.screenshot({ path: `${out}02b-replay-alphorn.png`, fullPage: true });
+await page.locator("[data-testid='pictogram']").screenshot({ path: `${out}after-diagram-metropolis-full.png` });
+await page.screenshot({ path: `${out}02b-replay-metropolis.png`, fullPage: true });
 
 await page.goto(`${base}/w/metropolis/map`, { waitUntil: "networkidle" });
 const metroMap = await page.locator("[data-testid='map-screen']").innerText();
 if (!metroMap.includes("草案") || !metroMap.includes("去看電影")) throw new Error(metroMap.slice(0, 400));
 await page.screenshot({ path: `${out}03b-metropolis-map.png`, fullPage: true });
-
-await page.goto(`${base}/w/alphorn/map`, { waitUntil: "networkidle" });
-if (!(await page.locator("[data-testid='map-screen']").innerText()).includes("步行骨架")) {
+if (!metroMap.includes("步行骨架") || !metroMap.includes("第二次釋出")) {
   throw new Error("map missing skeleton");
 }
-const alphornMap = await page.locator("[data-testid='map-screen']").innerText();
-if (!alphornMap.includes("第二次釋出") || !alphornMap.includes("這不是甘特圖")) throw new Error(alphornMap.slice(0, 500));
 await page.screenshot({ path: `${out}03-story-map.png`, fullPage: true });
 await page.setViewportSize({ width: 1280, height: 800 });
 await page.screenshot({ path: `${out}03c-story-map-1280.png`, fullPage: true });
 await page.setViewportSize({ width: 1440, height: 900 });
 
-await page.goto(`${base}/w/alphorn/examples?story=US-calc`, { waitUntil: "networkidle" });
+await page.goto(`${base}/w/metropolis/examples?story=US-lock`, { waitUntil: "networkidle" });
 await page.getByRole("button", { name: "開始這一輪" }).click();
 await page.locator("[data-testid='rule-card'] button[aria-expanded]").first().click();
 const exampleTitle = await page.locator("[aria-label='例子標題']").first().inputValue();
 const exampleProse = await page.locator("[aria-label='例子內容']").first().inputValue();
-if (!exampleTitle.includes("中型車") || !exampleProse.includes("897.80")) {
+if (!exampleTitle.includes("想買 3 張") || !exampleProse.includes("只剩 2 個位子")) {
   throw new Error(`${exampleTitle}\n${exampleProse}`);
 }
 await page.screenshot({ path: `${out}04-example-mapping.png`, fullPage: true });
 
-await page.goto(`${base}/w/alphorn/scenarios?scenario=SC-midsize`, { waitUntil: "networkidle" });
+await page.goto(`${base}/w/metropolis/scenarios?scenario=SC-EX-3of2`, { waitUntil: "networkidle" });
 const prose = await page.locator("[data-testid='scenario-prose']").innerText();
-if (!prose.includes("897.80")) throw new Error(prose);
+if (!prose.includes("只剩 2 個位子")) throw new Error(prose);
 await page.getByRole("button", { name: "打開 Gherkin" }).click();
 await page.locator("[data-testid='gherkin']").waitFor();
 await page.screenshot({ path: `${out}05-scenarios.png`, fullPage: true });
 
-await page.goto(`${base}/w/alphorn/trace?node=sentence:A6-2`, { waitUntil: "networkidle" });
+await page.goto(`${base}/w/metropolis/trace?node=sentence:M2-6`, { waitUntil: "networkidle" });
 const trace = await page.locator("[data-testid='trace-screen']").innerText();
-if (!trace.includes("第 2 句") || (!trace.includes("897.80") && !trace.includes("中型車"))) {
+if (!trace.includes("第 6 句") || !trace.includes("只剩 2 席")) {
   throw new Error(trace.slice(0, 800));
 }
-await page.getByRole("button", { name: /中型車合約的月付/ }).click();
+await page.getByRole("button", { name: /想買 3 張，只剩 2 席/ }).click();
 await page.screenshot({ path: `${out}06-trace.png`, fullPage: true });
 
 await browser.close();

@@ -3,8 +3,9 @@ import { workshops } from "@/features/workshop/domain/catalog";
 import { exampleStatus, isSettled, ruleStatus, scenarioStatus, userStoryStatus } from "./status";
 
 const example = { id: "e", ruleId: "r", title: "t", prose: "", given: ["g"], when: "w", then: ["結果"] };
-const confirmed = structuredClone(workshops.find((workshop) => workshop.map.status === "confirmed")!);
 const draft = structuredClone(workshops.find((workshop) => workshop.map.status !== "confirmed")!);
+const confirmed = structuredClone(draft);
+confirmed.map.status = "confirmed";
 const story = { id: "s", title: "故事", text: "", sourceSentenceIds: [], thinRank: 1, priority: 1 };
 
 describe("item status", () => {

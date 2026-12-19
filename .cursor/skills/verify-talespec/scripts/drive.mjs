@@ -116,7 +116,7 @@ function check(notes, name) {
 }
 
 async function openFromHome(page, notes, evidenceDir, title) {
-  const workshopId = title === "阿爾卑斯租車" ? "alphorn" : "metropolis";
+  const workshopId = "metropolis";
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "工作區" })).toBeVisible();
   await shot(page, evidenceDir, notes, "home.png");
@@ -129,6 +129,21 @@ async function openFromHome(page, notes, evidenceDir, title) {
 }
 
 async function openView(page, label) {
+  const supporting = new Set(["需求資料", "引導", "重述", "追溯"]);
+  if (supporting.has(label)) {
+    const panel = page.getByRole("navigation", { name: "輔助工具" });
+    if (!(await panel.isVisible())) {
+      await page.getByRole("button", { name: "輔助工具", exact: true }).click();
+    }
+    await expect(panel).toBeVisible();
+    const link = panel.getByRole("link", { name: label, exact: true });
+    await link.click();
+    if (!(await panel.isVisible())) {
+      await page.getByRole("button", { name: "輔助工具", exact: true }).click();
+    }
+    await expect(panel.getByRole("link", { name: label, exact: true })).toHaveAttribute("aria-current", "page");
+    return;
+  }
   const link = page.getByRole("navigation", { name: "工作區" }).getByRole("link", { name: label, exact: true });
   await link.click();
   await expect(link).toHaveAttribute("aria-current", "page");
@@ -151,31 +166,33 @@ async function driveMobileLayout(page, notes, evidenceDir) {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "工作區" })).toBeVisible();
   const nav = page.getByRole("navigation", { name: "工作區" });
-  const menu = page.getByRole("button", { name: "選單", exact: true });
-  await expect(nav).toBeHidden();
-  await expect(menu).toBeVisible();
-  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  const tools = page.getByRole("button", { name: "輔助工具", exact: true });
+  await expect(nav).toBeVisible();
+  await expect(nav.getByRole("link", { name: "故事地圖", exact: true })).toBeVisible();
+  await expect(tools).toBeVisible();
+  await expect(tools).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("navigation", { name: "輔助工具" })).toBeHidden();
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   const homeOverflow = await overflow();
   if (homeOverflow > 0) throw new Error(`home page is ${homeOverflow}px wider than the viewport`);
   await shot(page, evidenceDir, notes, "home.png");
-  check(notes, "home sidebar is collapsed and the page does not overflow");
+  check(notes, "home keeps the five steps visible, the tool panel closed, and the page does not overflow");
 
-  await menu.click();
-  await expect(nav).toBeVisible();
-  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await tools.click();
+  await expect(page.getByRole("navigation", { name: "輔助工具" })).toBeVisible();
+  await expect(tools).toHaveAttribute("aria-expanded", "true");
   await shot(page, evidenceDir, notes, "menu-open.png");
-  check(notes, "選單 opens the sidebar");
+  check(notes, "輔助工具 opens the supporting panel");
 
   await nav.getByRole("link", { name: "故事地圖", exact: true }).click();
   await expect(page).toHaveURL(/\/w\/metropolis\/map$/);
   await expect(page.getByTestId("map-screen")).toBeVisible();
-  await expect(nav).toBeHidden();
+  await expect(page.getByRole("navigation", { name: "輔助工具" })).toBeHidden();
   const mapOverflow = await overflow();
   if (mapOverflow > 0) throw new Error(`story map page is ${mapOverflow}px wider than the viewport`);
   await shot(page, evidenceDir, notes, "story-map.png");
   check(notes, "story map stays inside the phone width");
-  notes.endState = "At 390×844 the home sidebar is collapsed, 選單 opens it, and neither home nor the story map widens the page.";
+  notes.endState = "At 390×844 the five steps stay in the header, 輔助工具 opens the supporting panel, and neither home nor the story map widens the page.";
 }
 
 async function driveDomainStory(page, notes, evidenceDir) {
@@ -232,7 +249,7 @@ async function driveDomainStory(page, notes, evidenceDir) {
 }
 
 async function driveStoryMap(page, notes, evidenceDir) {
-  await openFromHome(page, notes, evidenceDir, "阿爾卑斯租車");
+  await openFromHome(page, notes, evidenceDir, "大都會電影院");
   await openView(page, "故事地圖");
   const map = page.getByTestId("map-screen");
   await expect(map).toBeVisible();
@@ -247,29 +264,30 @@ async function driveStoryMap(page, notes, evidenceDir) {
   await expect(tip).toContainText("這不是甘特圖");
   await shot(page, evidenceDir, notes, "map-after-more.png");
   const workshops = await workshopsFromPage(page);
-  const alphorn = workshops.find((item) => item.id === "alphorn");
-  if (alphorn?.map?.status !== "confirmed") {
-    throw new Error(`side effect: alphorn map.status in talespec-v2 is ${alphorn?.map?.status ?? "missing"}, expected confirmed`);
+  const metropolis = workshops.find((item) => item.id === "metropolis");
+  if (metropolis?.map?.status !== "awaiting-confirmation") {
+    throw new Error(`side effect: metropolis map.status in talespec-v2 is ${metropolis?.map?.status ?? "missing"}, expected awaiting-confirmation`);
   }
-  notes.storage = { key: "talespec-v2", workshopId: "alphorn", mapStatus: alphorn.map.status };
+  await expect(map).toContainText("草案");
+  notes.storage = { key: "talespec-v2", workshopId: "metropolis", mapStatus: metropolis.map.status };
   await writeFile(path.join(evidenceDir, "storage.json"), `${JSON.stringify(notes.storage, null, 2)}\n`);
-  check(notes, "alphorn map shows three release lines and the anti-Gantt hint");
-  notes.endState = "阿爾卑斯租車 story map shows 步行骨架, 第二次釋出, and 第三次釋出; after 多說一點 the tip contains 這不是甘特圖; talespec-v2 stores map.status confirmed.";
+  check(notes, "metropolis map shows three release lines, the draft banner, and the anti-Gantt hint");
+  notes.endState = "大都會電影院 story map shows 步行骨架, 第二次釋出, and 第三次釋出 and is marked 草案; after 多說一點 the tip contains 這不是甘特圖; talespec-v2 stores map.status awaiting-confirmation.";
 }
 
 async function driveExampleMapping(page, notes, evidenceDir) {
-  await openFromHome(page, notes, evidenceDir, "阿爾卑斯租車");
+  await openFromHome(page, notes, evidenceDir, "大都會電影院");
   await openView(page, "實例對照");
   await expect(page.getByTestId("example-board")).toBeVisible();
-  const storyButton = page.getByRole("button", { name: "計算新合約的月付" });
+  const storyButton = page.getByRole("button", { name: "自動鎖定可用座位" });
   try {
     await storyButton.waitFor({ state: "visible", timeout: 5_000 });
   } catch {
-    throw new Error("precondition missing: alphorn has no button 計算新合約的月付. The sample example map is not on this screen. Not seeding localStorage.");
+    throw new Error("precondition missing: metropolis has no button 自動鎖定可用座位. The sample example map is not on this screen. Not seeding localStorage.");
   }
   await storyButton.click();
   const story = page.getByRole("textbox", { name: "故事卡" });
-  await expect(story).toHaveValue("計算新合約的月付");
+  await expect(story).toHaveValue("自動鎖定可用座位");
   const rules = page.getByTestId("rule-card");
   await expect(rules).toHaveCount(2);
   await expect(rules.first()).toHaveAttribute("data-state", "closed");
@@ -278,13 +296,13 @@ async function driveExampleMapping(page, notes, evidenceDir) {
   const title = page.getByLabel("例子標題").first();
   const prose = page.getByLabel("例子內容").first();
   try {
-    await expect(title).toHaveValue(/中型車/);
-    await expect(prose).toHaveValue(/897\.80/);
+    await expect(title).toHaveValue(/想買 3 張/);
+    await expect(prose).toHaveValue(/只剩 2 個位子/);
   } catch {
-    throw new Error("precondition missing: the opened alphorn rule has no example 中型車 / 897.80. Not substituting another workshop.");
+    throw new Error("precondition missing: the opened metropolis rule has no example 想買 3 張 / 只剩 2 個位子. Not substituting another workshop.");
   }
   await shot(page, evidenceDir, notes, "rule-opened.png");
-  check(notes, "opened rule shows 中型車 and 897.80");
+  check(notes, "opened rule shows 想買 3 張 and 只剩 2 個位子");
 
   await page.getByRole("button", { name: "新增規則" }).click();
   await expect(rules).toHaveCount(3);
@@ -297,37 +315,37 @@ async function driveExampleMapping(page, notes, evidenceDir) {
   await page.reload();
   await expect(page.getByTestId("example-board")).toBeVisible();
   await expect(page.getByTestId("rule-card")).toHaveCount(2);
-  await expect(page.getByRole("textbox", { name: "故事卡" })).toHaveValue("計算新合約的月付");
+  await expect(page.getByRole("textbox", { name: "故事卡" })).toHaveValue("自動鎖定可用座位");
   await shot(page, evidenceDir, notes, "after-reload.png");
 
   const workshops = await workshopsFromPage(page);
-  const board = workshops.find((item) => item.id === "alphorn")?.exampleMaps?.find((map) => map.userStoryId === "US-calc");
+  const board = workshops.find((item) => item.id === "metropolis")?.exampleMaps?.find((map) => map.userStoryId === "US-lock");
   const texts = (board?.rules ?? []).map((rule) => rule.text);
   if (texts.length !== 2 || texts.some((text) => text === "新規則")) {
-    throw new Error(`side effect: US-calc rules in talespec-v2 are ${JSON.stringify(texts)}, expected the two sample rules after undo`);
+    throw new Error(`side effect: US-lock rules in talespec-v2 are ${JSON.stringify(texts)}, expected the two sample rules after undo`);
   }
-  notes.storage = { key: "talespec-v2", workshopId: "alphorn", userStoryId: "US-calc", ruleTexts: texts };
+  notes.storage = { key: "talespec-v2", workshopId: "metropolis", userStoryId: "US-lock", ruleTexts: texts };
   await writeFile(path.join(evidenceDir, "storage.json"), `${JSON.stringify(notes.storage, null, 2)}\n`);
   check(notes, "undo survived reload in talespec-v2");
-  notes.endState = "Alphorn board 計算新合約的月付 shows example 中型車 / 897.80, and after 新增規則, 復原, and reload the board and talespec-v2 still have the two sample rules.";
+  notes.endState = "Metropolis board 自動鎖定可用座位 shows example 想買 3 張 / 只剩 2 個位子, and after 新增規則, 復原, and reload the board and talespec-v2 still have the two sample rules.";
 }
 
 async function driveScenarios(page, notes, evidenceDir) {
-  await openFromHome(page, notes, evidenceDir, "阿爾卑斯租車");
+  await openFromHome(page, notes, evidenceDir, "大都會電影院");
   await openView(page, "情境");
   await expect(page.getByTestId("scenario-screen")).toBeVisible();
-  const choice = page.getByRole("button", { name: "中型車合約的月付" });
+  const choice = page.getByRole("button", { name: "想買 3 張，只剩 2 席" });
   try {
     await choice.waitFor({ state: "visible", timeout: 5_000 });
   } catch {
-    throw new Error("precondition missing: alphorn has no scenario button 中型車合約的月付. Not seeding localStorage.");
+    throw new Error("precondition missing: metropolis has no scenario button 想買 3 張，只剩 2 席. Not seeding localStorage.");
   }
   await choice.click();
   const prose = page.getByTestId("scenario-prose");
   try {
-    await expect(prose).toContainText("897.80");
+    await expect(prose).toContainText("只剩 2 個位子");
   } catch {
-    throw new Error("precondition missing: scenario prose has no 897.80. The alphorn sample scenario is not on screen.");
+    throw new Error("precondition missing: scenario prose has no 只剩 2 個位子. The metropolis sample scenario is not on screen.");
   }
   await expect(page.getByTestId("gherkin")).toHaveCount(0);
   await shot(page, evidenceDir, notes, "prose-only.png");
@@ -337,31 +355,31 @@ async function driveScenarios(page, notes, evidenceDir) {
   await expect(gherkin).toContainText(/Scenario|情境/);
   await shot(page, evidenceDir, notes, "gherkin-open.png");
   const link = page.getByTestId("scenario-screen").getByRole("link").filter({ hasText: /句/ }).first();
-  await expect(link).toHaveAttribute("href", /\/w\/alphorn\/trace\?node=sentence:/);
+  await expect(link).toHaveAttribute("href", /\/w\/metropolis\/trace\?node=sentence:/);
   const workshops = await workshopsFromPage(page);
-  const scenario = workshops.find((item) => item.id === "alphorn")?.scenarios?.find((item) => item.id === "SC-midsize");
-  if (!scenario?.prose?.includes("897.80")) {
-    throw new Error("side effect: talespec-v2 alphorn scenario SC-midsize does not contain 897.80");
+  const scenario = workshops.find((item) => item.id === "metropolis")?.scenarios?.find((item) => item.id === "SC-EX-3of2");
+  if (!scenario?.prose?.includes("只剩 2 個位子")) {
+    throw new Error("side effect: talespec-v2 metropolis scenario SC-EX-3of2 does not contain 只剩 2 個位子");
   }
-  notes.storage = { key: "talespec-v2", scenarioId: "SC-midsize", prose: scenario.prose };
+  notes.storage = { key: "talespec-v2", scenarioId: "SC-EX-3of2", prose: scenario.prose };
   await writeFile(path.join(evidenceDir, "storage.json"), `${JSON.stringify(notes.storage, null, 2)}\n`);
   check(notes, "concrete scenario opens Gherkin on request and links to its sentence");
-  notes.endState = "中型車合約的月付 shows prose with 897.80, Gherkin appears only after 打開 Gherkin, and the sentence link points at /w/alphorn/trace?node=sentence:.";
+  notes.endState = "想買 3 張，只剩 2 席 shows prose with 只剩 2 個位子, Gherkin appears only after 打開 Gherkin, and the sentence link points at /w/metropolis/trace?node=sentence:.";
 }
 
 async function driveTraceability(page, notes, evidenceDir) {
-  await openFromHome(page, notes, evidenceDir, "阿爾卑斯租車");
+  await openFromHome(page, notes, evidenceDir, "大都會電影院");
   await openView(page, "追溯");
   await expect(page.getByTestId("trace-screen")).toBeVisible();
   const selected = page.locator("[data-testid='trace-node'][data-state='selected']");
   await expect(selected).toHaveCount(1);
   await expect(selected).toHaveAttribute("data-kind", "sentence");
-  await expect(selected).toContainText("第 2 句");
-  const scenario = page.locator("[data-testid='trace-node'][data-kind='scenario']").filter({ hasText: "中型車合約的月付" });
+  await expect(selected).toContainText("第 6 句");
+  const scenario = page.locator("[data-testid='trace-node'][data-kind='scenario']").filter({ hasText: "想買 3 張，只剩 2 席" });
   try {
     await expect(scenario).toHaveAttribute("data-state", "related");
   } catch {
-    throw new Error("precondition missing: no related scenario card 中型車合約的月付. The alphorn trace sample is not on screen.");
+    throw new Error("precondition missing: no related scenario card 想買 3 張，只剩 2 席. The metropolis trace sample is not on screen.");
   }
   await shot(page, evidenceDir, notes, "sentence-selected.png");
   await scenario.click();
@@ -370,14 +388,14 @@ async function driveTraceability(page, notes, evidenceDir) {
   await expect(page.locator("[data-testid='trace-node'][data-state='selected']")).toHaveCount(1);
   await shot(page, evidenceDir, notes, "scenario-selected.png");
   const workshops = await workshopsFromPage(page);
-  const stored = workshops.find((item) => item.id === "alphorn")?.scenarios?.find((item) => item.id === "SC-midsize");
+  const stored = workshops.find((item) => item.id === "metropolis")?.scenarios?.find((item) => item.id === "SC-EX-3of2");
   if (!stored) {
-    throw new Error("side effect: talespec-v2 has no alphorn scenario SC-midsize for the card that was selected");
+    throw new Error("side effect: talespec-v2 has no metropolis scenario SC-EX-3of2 for the card that was selected");
   }
   notes.storage = { key: "talespec-v2", selectedScenario: stored.id, sentenceIds: stored.sentenceIds };
   await writeFile(path.join(evidenceDir, "storage.json"), `${JSON.stringify(notes.storage, null, 2)}\n`);
   check(notes, "clicking the scenario card selects it and updates the URL");
-  notes.endState = "Alphorn trace opens with one selected sentence card (第 2 句) and related scenario 中型車合約的月付; clicking that scenario selects it and puts it in the URL.";
+  notes.endState = "Metropolis trace opens with one selected sentence card (第 6 句) and related scenario 想買 3 張，只剩 2 席; clicking that scenario selects it and puts it in the URL.";
 }
 
 async function driveSentenceProposal(page, notes, evidenceDir) {
@@ -420,7 +438,7 @@ async function driveSentenceProposal(page, notes, evidenceDir) {
 const PLANNING_HEADINGS = ["## 用例（UC）", "## 驗收條件（AC）", "## 測試案例（TC）", "## 功能需求（FR）", "## 非功能需求（NFR）", "## 不在範圍內", "### 系統不做", "### 本版不做", "### 範圍註記"];
 
 async function drivePlanningExport(page, notes, evidenceDir) {
-  await openFromHome(page, notes, evidenceDir, "阿爾卑斯租車");
+  await openFromHome(page, notes, evidenceDir, "大都會電影院");
   await openView(page, "成果");
   await expect(page.getByTestId("artifacts-screen")).toBeVisible();
   await expect(page.getByTestId("artifact-file")).toHaveCount(7);
@@ -430,7 +448,7 @@ async function drivePlanningExport(page, notes, evidenceDir) {
   const preview = page.getByTestId("artifact-preview");
   for (const heading of PLANNING_HEADINGS) await expect(preview).toContainText(heading);
   await expect(preview).toContainText("尚未記錄");
-  await expect(preview).toContainText("A6-2");
+  await expect(preview).toContainText("M2-6");
   await shot(page, evidenceDir, notes, "planning-preview.png");
 
   const pending = page.waitForEvent("download");
@@ -448,11 +466,11 @@ async function drivePlanningExport(page, notes, evidenceDir) {
   for (const heading of PLANNING_HEADINGS) {
     if (!markdown.includes(heading)) throw new Error(`planning.md is missing ${heading}`);
   }
-  if (!markdown.includes("尚未記錄") || !markdown.includes("A6-2")) {
-    throw new Error("planning.md is missing 尚未記錄 or A6-2");
+  if (!markdown.includes("尚未記錄") || !markdown.includes("M2-6")) {
+    throw new Error("planning.md is missing 尚未記錄 or M2-6");
   }
-  if (!strFromU8(entries[featurePath]).includes("@A6-2")) {
-    throw new Error("the .feature file in the zip does not trace A6-2");
+  if (!strFromU8(entries[featurePath]).includes("@M2-6")) {
+    throw new Error("the .feature file in the zip does not trace M2-6");
   }
   await writeFile(path.join(evidenceDir, "planning.md"), markdown.endsWith("\n") ? markdown : `${markdown}\n`);
   const sampleDir = path.join(skillDir, "evidence", "planning-export");
@@ -465,14 +483,14 @@ async function drivePlanningExport(page, notes, evidenceDir) {
   await shot(page, evidenceDir, notes, "planning-phone.png", false);
 
   const workshops = await workshopsFromPage(page);
-  const stored = workshops.find((item) => item.id === "alphorn");
-  if (!stored?.stories?.some((story) => story.id === "A6")) {
-    throw new Error("side effect: talespec-v2 has no alphorn story A6");
+  const stored = workshops.find((item) => item.id === "metropolis");
+  if (!stored?.stories?.some((story) => story.id === "M2")) {
+    throw new Error("side effect: talespec-v2 has no metropolis story M2");
   }
-  notes.storage = { key: "talespec-v2", workshopId: "alphorn", focusStoryId: stored.focusStoryId, planningBytes: markdown.length };
+  notes.storage = { key: "talespec-v2", workshopId: "metropolis", focusStoryId: stored.focusStoryId, planningBytes: markdown.length };
   await writeFile(path.join(evidenceDir, "storage.json"), `${JSON.stringify(notes.storage, null, 2)}\n`);
-  check(notes, "alphorn zip contains planning.md with every meeting section");
-  notes.endState = "阿爾卑斯租車 成果 downloads a zip whose planning.md has 用例（UC）, 驗收條件（AC）, 測試案例（TC）, 功能需求（FR）, 非功能需求（NFR） with 尚未記錄, and 不在範圍內 split into 系統不做, 本版不做, and 範圍註記. The phone page does not widen.";
+  check(notes, "metropolis zip contains planning.md with every meeting section");
+  notes.endState = "大都會電影院 成果 downloads a zip whose planning.md has 用例（UC）, 驗收條件（AC）, 測試案例（TC）, 功能需求（FR）, 非功能需求（NFR） with 尚未記錄, and 不在範圍內 split into 系統不做, 本版不做, and 範圍註記. The phone page does not widen.";
 }
 
 main().catch((error) => {

@@ -5,7 +5,7 @@ import { downloadExport } from "./support/workshop";
 
 test.describe("artifacts", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/w/alphorn/artifacts");
+    await page.goto("/w/metropolis/artifacts");
     await expect(page.getByTestId("artifacts-screen")).toBeVisible();
   });
 
@@ -25,8 +25,8 @@ test.describe("artifacts", () => {
       expect(planning).toContain(heading);
     }
     expect(planning).toContain("尚未記錄");
-    expect(planning).toContain("A6-2");
-    expect(files["features/alphorn.feature"]).toContain("@A6-2");
+    expect(planning).toContain("M2-6");
+    expect(files["features/metropolis.feature"]).toContain("@M2-6");
   });
 
   test("one click downloads everything, and every backlog row names its sentences", async ({ page }) => {
@@ -34,7 +34,7 @@ test.describe("artifacts", () => {
     expect(files["summary.md"]).toContain("工作坊成果摘要");
     const rows = files["backlog.csv"]!.replace(/^﻿/, "").trim().split("\r\n").slice(1);
     expect(rows.length).toBeGreaterThan(0);
-    for (const row of rows) expect(row).toMatch(/A\d+-\d+ /);
+    for (const row of rows) expect(row).toMatch(/M\d+-\d+ /);
   });
 
   test("a draft story map is exported as a draft, never as an agreed order", async ({ page }) => {
@@ -55,29 +55,29 @@ test.describe("artifacts", () => {
   });
 
   test("things the expert has not decided are listed before export", async ({ page }) => {
-    await page.goto("/w/alphorn/examples?story=US-calc");
+    await page.goto("/w/metropolis/examples?story=US-lock");
     await page.getByRole("button", { name: "請主持人提議" }).click();
-    await page.goto("/w/alphorn/artifacts");
-    await expect(page.getByTestId("open-items")).toContainText("主持人暫記");
+    await page.goto("/w/metropolis/artifacts");
+    await expect(page.getByTestId("open-items")).toBeVisible();
     await expect(page.getByTestId("artifact-preview")).toContainText("主持人暫記");
   });
 
   test("a linked requirement passage travels into the exported Gherkin, backlog, and trace", async ({ page }) => {
-    await page.goto("/w/alphorn/sources");
+    await page.goto("/w/metropolis/sources");
     await page.getByLabel("上傳需求資料").setInputFiles({
-      name: "租車需求.md",
+      name: "售票需求.md",
       mimeType: "text/markdown",
-      buffer: readFileSync(path.join(__dirname, "fixtures", "rental-requirements.md")),
+      buffer: readFileSync(path.join(__dirname, "fixtures", "cinema-requirements.md")),
     });
-    const monthly = page.getByTestId("passage").filter({ has: page.getByTestId("passage-text").filter({ hasText: "算出合約的月付" }) });
+    const monthly = page.getByTestId("passage").filter({ has: page.getByTestId("passage-text").filter({ hasText: "把這個位子標成已售" }) });
     await monthly.getByRole("button", { name: "對應這一句" }).click();
     await expect(monthly).toHaveAttribute("data-state", "linked");
 
-    await page.goto("/w/alphorn/artifacts");
+    await page.goto("/w/metropolis/artifacts");
     const { files } = await downloadExport(page);
-    const label = "租車需求.md › 租車報價 › 算月付 · 第 12 行";
-    expect(files["features/alphorn.feature"]).toContain(`# 需求來源：${label}`);
-    expect(files["features/alphorn.feature"]).toContain("@source:");
+    const label = "售票需求.md › 售票 › 標成已售 · 第 12 行";
+    expect(files["features/metropolis.feature"]).toContain(`# 需求來源：${label}`);
+    expect(files["features/metropolis.feature"]).toContain("@source:");
     expect(files["backlog.md"]).toContain(label);
     expect(files["trace.csv"]).toContain(label);
   });

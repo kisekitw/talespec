@@ -31,10 +31,10 @@ export function StoryNavigator({
       <nav className="flex flex-wrap items-center gap-1 text-sm" aria-label="故事層級">
         {crumbs.map((crumb, index) => (
           <span key={`${crumb.label}-${index}`} className="inline-flex items-center gap-1">
-            {index > 0 ? <span className="text-slate-400">/</span> : null}
+            {index > 0 ? <span className="text-[#555464]">/</span> : null}
             <button
               type="button"
-              className="text-[#175CD3] hover:underline"
+              className="text-[#10069F] hover:underline"
               aria-label={`故事層級：${crumb.label}`}
               aria-current={index === crumbs.length - 1 ? "page" : undefined}
               onClick={() => onOpen(crumb.storyId)}
@@ -45,8 +45,8 @@ export function StoryNavigator({
         ))}
       </nav>
       <div className="grid gap-3 md:grid-cols-[220px_1fr]">
-        <aside className="rounded-lg border border-slate-200 bg-white p-3 text-sm">
-          <p className="text-xs font-medium text-slate-500">故事大綱</p>
+        <aside className="rounded-lg border border-[#DBDAF1] bg-white p-3 text-sm">
+          <p className="text-xs font-medium text-[#555464]">故事大綱</p>
           <ul className="mt-2 space-y-1">
             {workshop.stories
               .filter((item) => !parentLink(workshop, item.id))
@@ -54,7 +54,7 @@ export function StoryNavigator({
                 <li key={coarse.id}>
                   <button
                     type="button"
-                    className={`text-left ${coarse.id === storyId ? "font-semibold text-[#175CD3]" : ""}`}
+                    className={`text-left ${coarse.id === storyId ? "font-semibold text-[#10069F]" : ""}`}
                     aria-label={`故事大綱：${coarse.title}`}
                     aria-current={coarse.id === storyId ? "true" : undefined}
                     onClick={() => onOpen(coarse.id)}
@@ -70,7 +70,7 @@ export function StoryNavigator({
                         <li key={child!.id}>
                           <button
                             type="button"
-                            className={`text-left ${child!.id === storyId ? "font-semibold text-[#175CD3]" : "text-slate-700"}`}
+                            className={`text-left ${child!.id === storyId ? "font-semibold text-[#10069F]" : "text-[#2B2A3E]"}`}
                             aria-label={`故事大綱：${child!.title}`}
                             aria-current={child!.id === storyId ? "true" : undefined}
                             onClick={() => onOpen(child!.id)}
@@ -84,7 +84,7 @@ export function StoryNavigator({
               ))}
           </ul>
         </aside>
-        <div className="rounded-lg border border-slate-200 bg-white p-3 text-sm leading-6 text-slate-700">
+        <div className="rounded-lg border border-[#DBDAF1] bg-white p-3 text-sm leading-6 text-[#2B2A3E]">
           {parent && rollup?.parentSentence ? (
             <p>
               這則細故事接在「{rollup.parentStoryTitle}」的「{parentPhrase(workshop, parent)}」下面。

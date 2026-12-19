@@ -75,7 +75,7 @@ describe("POST /api/facilitate", () => {
   });
 
   it("accepts whatever context the screen builds, even from a large source", async () => {
-    const workshop = addSource(structuredClone(getWorkshop("alphorn")!), {
+    const workshop = addSource(structuredClone(getWorkshop("metropolis")!), {
       id: "big",
       name: "很長的檔名".repeat(100) + ".md",
       kind: "markdown",
