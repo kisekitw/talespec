@@ -192,7 +192,20 @@ async function driveMobileLayout(page, notes, evidenceDir) {
   if (mapOverflow > 0) throw new Error(`story map page is ${mapOverflow}px wider than the viewport`);
   await shot(page, evidenceDir, notes, "story-map.png");
   check(notes, "story map stays inside the phone width");
-  notes.endState = "At 390×844 the five steps stay in the header, 輔助工具 opens the supporting panel, and neither home nor the story map widens the page.";
+
+  await nav.getByRole("link", { name: "領域故事", exact: true }).click();
+  await expect(page).toHaveURL(/\/w\/metropolis\/story$/);
+  await expect(page.getByTestId("pictogram")).toHaveAttribute("data-view", "cards");
+  await expect(page.getByTestId("step-cards")).toBeVisible();
+  const storyOverflow = await overflow();
+  if (storyOverflow > 0) throw new Error(`domain story page is ${storyOverflow}px wider than the viewport`);
+  await shot(page, evidenceDir, notes, "story-cards.png");
+  await page.getByRole("button", { name: "檢視全圖" }).click();
+  await expect(page.getByTestId("pictogram")).toHaveAttribute("data-view", "diagram");
+  await expect(page.getByTestId("diagram-canvas")).toBeVisible();
+  await shot(page, evidenceDir, notes, "story-diagram.png");
+  check(notes, "phone 領域故事 defaults to step cards and 檢視全圖 opens the diagram");
+  notes.endState = "At 390×844 the five steps stay in the header, 輔助工具 opens the supporting panel, 領域故事 opens as 步驟卡片, and neither home nor the story map widens the page.";
 }
 
 async function driveDomainStory(page, notes, evidenceDir) {
@@ -245,7 +258,16 @@ async function driveDomainStory(page, notes, evidenceDir) {
   await expect(page.getByTestId("replay-line")).toContainText("選定");
   await shot(page, evidenceDir, notes, "replay-confirmed.png");
   check(notes, "replay reads sample sentence 4 and advances when the expert says 對");
-  notes.endState = "Facilitation chat contains 第 4 句, the sentence table has 4 rows ending in 建議, and replay of the sample advances from the language-of-the-show sentence to 選定.";
+
+  await openView(page, "領域故事");
+  await expect(page.getByTestId("story-screen")).toBeVisible();
+  await page.getByRole("button", { name: "選擇故事：去看電影", exact: true }).click();
+  await expect(page.getByTestId("pictogram")).toHaveAttribute("data-view", "diagram");
+  await expect(page.getByTestId("diagram-canvas")).toBeVisible();
+  await expect(page.getByTestId("diagram-node").first()).toBeVisible();
+  await shot(page, evidenceDir, notes, "story-diagram.png");
+  check(notes, "領域故事 shows the ELK diagram for 去看電影");
+  notes.endState = "Facilitation chat contains 第 4 句, the sentence table has 4 rows ending in 建議, replay of the sample advances from the language-of-the-show sentence to 選定, and 領域故事 shows the ELK diagram.";
 }
 
 async function driveStoryMap(page, notes, evidenceDir) {

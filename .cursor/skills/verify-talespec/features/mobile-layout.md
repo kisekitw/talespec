@@ -2,7 +2,7 @@
 
 The workshop shell is one layout for every screen. The five primary steps stay in the `#10069F` header. Supporting tools live in a side panel that stays closed until 輔助工具 opens it.
 
-Passing this journey means a 390×844 browser shows home with the 工作區 steps visible, 輔助工具 opens the supporting panel, and neither home nor 故事地圖 makes the page wider than the viewport.
+Passing this journey means a 390×844 browser shows home with the 工作區 steps visible, 輔助工具 opens the supporting panel, 領域故事 opens as 步驟卡片, and neither home nor 故事地圖 makes the page wider than the viewport.
 
 ## Sub-features
 
@@ -17,6 +17,7 @@ Passing this journey means a 390×844 browser shows home with the 工作區 step
 2. Open the home page. The five steps are on screen. The supporting panel is not.
 3. Choose 輔助工具. The links 需求資料, 引導, 重述, 追溯 appear.
 4. Choose 故事地圖. The panel closes and the map is on screen. The page does not scroll sideways.
+5. Choose 領域故事. The picture defaults to 步驟卡片. 檢視全圖 switches to the ELK diagram. The page does not scroll sideways.
 
 ## Driving it with Playwright
 
@@ -34,8 +35,9 @@ Selectors:
 - `getByRole("navigation", { name: "輔助工具" })` is hidden until the button is pressed.
 - `document.documentElement.scrollWidth` is not greater than `clientWidth` on home and on the map.
 - After 故事地圖, the URL matches `/w/metropolis/map` and `map-screen` is visible. The supporting panel is hidden again.
+- After 領域故事, `pictogram` has `data-view="cards"` and `step-cards` is visible. `檢視全圖` sets `data-view="diagram"`.
 
-Screenshots: `home.png` (panel collapsed), `menu-open.png` (the action), `story-map.png` (the map after the panel closes).
+Screenshots: `home.png` (panel collapsed), `menu-open.png` (the action), `story-map.png` (the map after the panel closes), `story-cards.png`, `story-diagram.png`.
 
 ## Gotchas
 

@@ -75,7 +75,7 @@ The script reads `.run/server.port`, refuses a non-demo `/api/ai-status`, and op
 
 Header steps, in order: 領域故事, 故事地圖, 實例對照, 情境, 成果. Supporting tools in the side panel: 需求資料, 引導, 重述, 追溯. `e2e/support/workshop.ts` `openView` is the same click: the link's `aria-current` becomes `page`.
 
-Prefer `getByRole` / `getByLabel`, then `getByTestId`. Test ids already in the app include `facilitate-screen`, `chat-log`, `suggestion`, `phase-indicator`, `pictogram`, `replay-line`, `map-screen`, `screen-tip`, `example-board`, `rule-card`, `scenario-prose`, `scenario-screen`, `gherkin`, `trace-screen`, `trace-node`. The feature file lists the ones that journey uses.
+Prefer `getByRole` / `getByLabel`, then `getByTestId`. Test ids already in the app include `facilitate-screen`, `chat-log`, `suggestion`, `phase-indicator`, `pictogram`, `step-cards`, `step-card`, `diagram-canvas`, `diagram-node`, `replay-line`, `map-screen`, `screen-tip`, `example-board`, `rule-card`, `scenario-prose`, `scenario-screen`, `gherkin`, `trace-screen`, `trace-node`. The feature file lists the ones that journey uses.
 
 Chromium comes from Playwright. If launch fails, `npx playwright install chromium`, or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` (the e2e config reads that variable). If Chrome refuses the sandbox, `VERIFY_CHROME_NO_SANDBOX=1`.
 
