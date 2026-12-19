@@ -17,6 +17,7 @@ Passing this journey means a 390×844 browser shows home with the 工作區 step
 2. Open the home page. The five steps are on screen. The supporting panel is not.
 3. Choose 輔助工具. The links 需求資料, 引導, 重述, 追溯 appear.
 4. Choose 故事地圖. The panel closes and the map is on screen. The page does not scroll sideways.
+5. Choose 領域故事, then 去看電影. Nodes, notes, labels, and group boxes stay inside the canvas and do not overlap. 適合畫面 keeps them inside.
 
 ## Driving it with Playwright
 
@@ -35,7 +36,9 @@ Selectors:
 - `document.documentElement.scrollWidth` is not greater than `clientWidth` on home and on the map.
 - After 故事地圖, the URL matches `/w/metropolis/map` and `map-screen` is visible. The supporting panel is hidden again.
 
-Screenshots: `home.png` (panel collapsed), `menu-open.png` (the action), `story-map.png` (the map after the panel closes).
+- After the map, 領域故事 → 選擇故事：去看電影. The same canvas geometry check as the domain-story journey: no overlapping actor/object boxes, notes off arrows, nothing clipped after 適合畫面.
+
+Screenshots: `home.png` (panel collapsed), `menu-open.png` (the action), `story-map.png` (the map after the panel closes), `domain-story-canvas.png`.
 
 ## Gotchas
 

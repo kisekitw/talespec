@@ -65,7 +65,7 @@ Journeys are in `features/README.md`. Run one:
 node .cursor/skills/verify-talespec/scripts/drive.mjs example-mapping
 ```
 
-Ids: `domain-story`, `story-map`, `example-mapping`, `scenarios`, `traceability`, `mobile-layout`, `sentence-proposal`, `planning-export`.
+Ids: `domain-story`, `story-map`, `example-mapping`, `scenarios`, `traceability`, `mobile-layout`, `sentence-proposal`, `planning-export`. `domain-story` and `mobile-layout` also check that the 去看電影 pictogram boxes neither overlap nor clip.
 
 The script reads `.run/server.port`, refuses a non-demo `/api/ai-status`, and opens a new browser context:
 

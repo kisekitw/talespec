@@ -161,6 +161,77 @@ async function workshopsFromPage(page) {
   return parsed;
 }
 
+async function canvasGeometry(page) {
+  return page.evaluate(() => {
+    const svg = document.querySelector("[data-testid='pictogram'] svg[role='img']");
+    if (!svg) throw new Error("pictogram svg missing");
+    const canvas = svg.getBoundingClientRect();
+    const items = [];
+    const take = (el, kind, id) => {
+      const box = el.getBoundingClientRect();
+      items.push({ id, kind, x: box.x, y: box.y, w: box.width, h: box.height });
+    };
+    svg.querySelectorAll("[data-testid='pictogram-node']").forEach((el) => take(el, el.getAttribute("data-kind") ?? "node", el.getAttribute("data-node-id") ?? "node"));
+    svg.querySelectorAll("[data-testid='pictogram-note']").forEach((el) => take(el, "note", el.getAttribute("data-node-id") ?? "note"));
+    svg.querySelectorAll("[data-testid='pictogram-edge-label']").forEach((el) => take(el, "edge-label", el.getAttribute("data-edge-id") ?? "label"));
+    svg.querySelectorAll("[data-testid='pictogram-number']").forEach((el) => take(el, "number", el.getAttribute("data-edge-id") ?? "number"));
+    svg.querySelectorAll("[data-testid='pictogram-group']").forEach((el) => take(el, "group", el.getAttribute("data-group-id") ?? "group"));
+    svg.querySelectorAll("[data-testid='pictogram-group-label']").forEach((el) => take(el, "group-label", el.getAttribute("data-group-id") ?? "group-label"));
+    const overlaps = (a, b) => a.x < b.x + b.w - 1 && a.x + a.w - 1 > b.x && a.y < b.y + b.h - 1 && a.y + a.h - 1 > b.y;
+    const nodes = items.filter((item) => item.kind === "actor" || item.kind === "object");
+    const notes = items.filter((item) => item.kind === "note");
+    const labels = items.filter((item) => item.kind === "edge-label");
+    const problems = [];
+    for (let i = 0; i < nodes.length; i += 1) {
+      for (let j = i + 1; j < nodes.length; j += 1) {
+        if (overlaps(nodes[i], nodes[j])) problems.push(`${nodes[i].id} overlaps ${nodes[j].id}`);
+      }
+    }
+    for (const note of notes) {
+      for (const node of nodes) if (overlaps(note, node)) problems.push(`note ${note.id} overlaps ${node.id}`);
+      for (const label of labels) if (overlaps(note, label)) problems.push(`note ${note.id} overlaps ${label.id}`);
+    }
+    for (const item of [...nodes, ...notes, ...items.filter((entry) => entry.kind === "group" || entry.kind === "group-label" || entry.kind === "edge-label" || entry.kind === "number")]) {
+      if (item.x < canvas.x - 1 || item.y < canvas.y - 1 || item.x + item.w > canvas.x + canvas.w + 1 || item.y + item.h > canvas.y + canvas.h + 1) {
+        problems.push(`${item.kind} ${item.id} is clipped by the canvas`);
+      }
+    }
+    const notesEls = [...svg.querySelectorAll("[data-testid='pictogram-note']")];
+    for (const edge of svg.querySelectorAll("[data-testid='pictogram-edge']")) {
+      const edgeId = edge.getAttribute("data-edge-id") ?? "";
+      if (edgeId.endsWith("-note") || !(edge instanceof SVGGeometryElement)) continue;
+      const length = edge.getTotalLength();
+      const ctm = edge.getScreenCTM();
+      if (!ctm) continue;
+      for (const note of notesEls) {
+        const box = note.getBoundingClientRect();
+        for (let distance = 0; distance <= length; distance += 4) {
+          const point = edge.getPointAtLength(distance);
+          const screen = new DOMPoint(point.x, point.y).matrixTransform(ctm);
+          if (screen.x >= box.x + 2 && screen.x <= box.right - 2 && screen.y >= box.y + 2 && screen.y <= box.bottom - 2) {
+            problems.push(`note ${note.getAttribute("data-node-id")} sits on ${edgeId}`);
+            break;
+          }
+        }
+      }
+    }
+    return problems;
+  });
+}
+
+async function assertStoryCanvas(page, label) {
+  await page.getByRole("navigation", { name: "工作區" }).getByRole("link", { name: "領域故事", exact: true }).click();
+  await expect(page.getByTestId("story-screen")).toBeVisible();
+  await page.getByRole("button", { name: "選擇故事：去看電影", exact: true }).click();
+  await expect(page.getByTestId("pictogram-node").first()).toBeVisible();
+  await page.getByTestId("pictogram").scrollIntoViewIfNeeded();
+  const initial = await canvasGeometry(page);
+  if (initial.length) throw new Error(`${label} initial canvas: ${initial.join("; ")}`);
+  await page.getByRole("button", { name: "適合畫面" }).click();
+  const fitted = await canvasGeometry(page);
+  if (fitted.length) throw new Error(`${label} fit canvas: ${fitted.join("; ")}`);
+}
+
 async function driveMobileLayout(page, notes, evidenceDir) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
@@ -192,7 +263,10 @@ async function driveMobileLayout(page, notes, evidenceDir) {
   if (mapOverflow > 0) throw new Error(`story map page is ${mapOverflow}px wider than the viewport`);
   await shot(page, evidenceDir, notes, "story-map.png");
   check(notes, "story map stays inside the phone width");
-  notes.endState = "At 390×844 the five steps stay in the header, 輔助工具 opens the supporting panel, and neither home nor the story map widens the page.";
+  await assertStoryCanvas(page, "mobile");
+  await shot(page, evidenceDir, notes, "domain-story-canvas.png", false);
+  check(notes, "the 去看電影 canvas has no overlapping nodes, notes, or clipped groups");
+  notes.endState = "At 390×844 the five steps stay in the header, 輔助工具 opens the supporting panel, neither home nor the story map widens the page, and the 去看電影 canvas stays unclipped after 適合畫面.";
 }
 
 async function driveDomainStory(page, notes, evidenceDir) {
@@ -245,7 +319,10 @@ async function driveDomainStory(page, notes, evidenceDir) {
   await expect(page.getByTestId("replay-line")).toContainText("選定");
   await shot(page, evidenceDir, notes, "replay-confirmed.png");
   check(notes, "replay reads sample sentence 4 and advances when the expert says 對");
-  notes.endState = "Facilitation chat contains 第 4 句, the sentence table has 4 rows ending in 建議, and replay of the sample advances from the language-of-the-show sentence to 選定.";
+  await assertStoryCanvas(page, "desktop");
+  await shot(page, evidenceDir, notes, "domain-story-canvas.png");
+  check(notes, "the 去看電影 canvas has no overlapping nodes, notes, or clipped groups");
+  notes.endState = "Facilitation chat contains 第 4 句, the sentence table has 4 rows ending in 建議, replay of the sample advances from the language-of-the-show sentence to 選定, and the 去看電影 canvas stays clear after 適合畫面.";
 }
 
 async function driveStoryMap(page, notes, evidenceDir) {

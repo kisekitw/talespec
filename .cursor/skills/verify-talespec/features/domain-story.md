@@ -18,6 +18,7 @@ Passing this journey means the facilitation chat contains `第 4 句`, the open 
 3. Choose 從頭示範引導, then keep choosing the offered reply until the host says 第 4 句.
 4. Open 句子表（依據） under the picture.
 5. Open 輔助工具, then choose 重述. Choose the story 售票，順利的一條路 from the 選擇故事 buttons, then 下一句 until the line is the fourth sentence. Choose 對.
+6. Open 領域故事, choose 去看電影, and confirm the pictogram nodes, notes, labels, and group boxes neither overlap nor clip. Choose 適合畫面 and confirm the same.
 
 ## Driving it with Playwright
 
@@ -36,7 +37,9 @@ The script does the path above against the recorded verification server. Selecto
 - `getByRole("button", { name: "選擇故事：售票，順利的一條路", exact: true })`. The outline button is `故事大綱：售票，順利的一條路` and the breadcrumb button is `故事層級：售票，順利的一條路`. The visible title is the same on all three; the accessible name says which control it is. Do not use `nth()`.
 - `getByRole("button", { name: "下一句" })` four times, `getByTestId("replay-line")` contains 語言放映, then `getByRole("button", { name: "對", exact: true })` and the line contains 選定
 
-Screenshots: `home.png`, `sentence-table.png`, `replay-sentence.png`, `replay-confirmed.png`.
+- After replay, `getByRole("link", { name: "領域故事" })`, then `getByRole("button", { name: "選擇故事：去看電影" })`. `pictogram-node`, `pictogram-note`, `pictogram-edge-label`, `pictogram-number`, `pictogram-group`, and `pictogram-group-label` bounding boxes stay inside the pictogram SVG, actor/object boxes do not overlap, and notes do not sit on arrows. Repeat after 適合畫面.
+
+Screenshots: `home.png`, `sentence-table.png`, `replay-sentence.png`, `replay-confirmed.png`, `domain-story-canvas.png`.
 
 ## Gotchas
 

@@ -2,7 +2,7 @@
 
 import { Glyph } from "@/features/domain-story/ui/icons";
 import { Button } from "@/shared/ui/button";
-import { layoutDiagram, type DiagramModel } from "@/features/domain-story/ui/diagram-layout";
+import { layoutDiagram, PICTOGRAM_METRICS, type DiagramModel } from "@/features/domain-story/ui/diagram-layout";
 import type { DomainStory, Sentence } from "@/features/domain-story/domain/model";
 import { actorOf } from "@/features/domain-story/domain/grammar";
 import { Maximize2, Minus, Plus } from "lucide-react";
@@ -74,9 +74,11 @@ export function Pictogram({
   const drawn = useMemo(() => reveal(story, visibleThrough), [story, visibleThrough]);
   const [model, setModel] = useState<DiagramModel | null>(null);
   const [view, setView] = useState<ViewBox>({ x: 0, y: 0, w: 800, h: 480 });
+  const [canvasH, setCanvasH] = useState(560);
   const fitted = useRef<ViewBox>({ x: 0, y: 0, w: 800, h: 480 });
   const drag = useRef<{ x: number; y: number; view: ViewBox } | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
   const signature = useMemo(
     () =>
       JSON.stringify({
@@ -94,7 +96,7 @@ export function Pictogram({
     layoutDiagram(drawn).then((next) => {
       if (cancelled) return;
       setModel(next);
-      const box = { x: -8, y: -8, w: next.width + 16, h: next.height + 16 };
+      const box = { x: -12, y: -12, w: next.width + 24, h: next.height + 24 };
       fitted.current = box;
       setView(box);
     });
@@ -126,6 +128,21 @@ export function Pictogram({
     return () => svg.removeEventListener("wheel", onWheel);
   }, [model]);
 
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !model) return;
+    const fitCanvas = () => {
+      const width = canvas.clientWidth || 320;
+      const aspect = (model.height + 24) / Math.max(1, model.width + 24);
+      const maxH = width < 720 ? 560 : 740;
+      setCanvasH(Math.round(Math.min(maxH, Math.max(220, width * aspect))));
+    };
+    fitCanvas();
+    const observer = new ResizeObserver(fitCanvas);
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [model]);
+
   const isCurrent = (sentenceIds: string[]) => {
     if (activeNumber == null) return false;
     return drawn.sentences.some((sentence) => sentence.number === activeNumber && sentenceIds.includes(sentence.id));
@@ -152,7 +169,11 @@ export function Pictogram({
           </Button>
         </div>
       </figcaption>
-      <div className="relative h-[560px] bg-[linear-gradient(to_right,#f1f5f9_1px,transparent_1px),linear-gradient(to_bottom,#f1f5f9_1px,transparent_1px)] bg-[size:24px_24px]">
+      <div
+        ref={canvasRef}
+        className="relative bg-[linear-gradient(to_right,#f1f5f9_1px,transparent_1px),linear-gradient(to_bottom,#f1f5f9_1px,transparent_1px)] bg-[size:24px_24px]"
+        style={{ height: canvasH }}
+      >
         {!model || drawn.sentences.length === 0 ? (
           <div className="grid h-full place-items-center px-6 text-center text-sm text-[#555464]">
             {visibleThrough === 0 ? "從第一句開始。已經說過的句子會留在畫面上。" : "還沒有句子。請領域專家從第一句開始。"}
@@ -163,6 +184,7 @@ export function Pictogram({
             role="img"
             aria-label={`${story.title}。${story.setting}`}
             viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+            preserveAspectRatio="xMidYMid meet"
             className="h-full w-full cursor-grab touch-none"
             onPointerDown={(event) => {
               (event.currentTarget as SVGSVGElement).setPointerCapture(event.pointerId);
@@ -190,8 +212,19 @@ export function Pictogram({
             {showGroups &&
               model.groups.map((group) => (
                 <g key={group.id}>
-                  <rect x={group.x} y={group.y} width={group.w} height={group.h} rx="8" fill="#f8fafc" stroke="#cbd5e1" strokeDasharray="5 4" />
-                  <text x={group.x + 8} y={group.y + 14} fill="#64748b" fontSize="11">
+                  <rect
+                    data-testid="pictogram-group"
+                    data-group-id={group.id}
+                    x={group.x}
+                    y={group.y}
+                    width={group.w}
+                    height={group.h}
+                    rx="8"
+                    fill="#f8fafc"
+                    stroke="#cbd5e1"
+                    strokeDasharray="5 4"
+                  />
+                  <text data-testid="pictogram-group-label" data-group-id={group.id} x={group.x + 8} y={group.y + 14} fill="#64748b" fontSize="11">
                     {group.label}
                   </text>
                 </g>
@@ -199,10 +232,16 @@ export function Pictogram({
             {model.edges.map((edge) => {
               const current = isCurrent([edge.sentenceId]);
               const color = current ? "#10069F" : edge.emphasis ? "#C2410C" : "#1e293b";
-              const numberAt = edge.number ? pointAlong(edge.points, 28) : null;
+              const numberAt = edge.number
+                ? edge.numberX != null && edge.numberY != null
+                  ? { x: edge.numberX, y: edge.numberY }
+                  : pointAlong(edge.points, 28)
+                : null;
               return (
                 <g key={edge.id}>
                   <path
+                    data-testid="pictogram-edge"
+                    data-edge-id={edge.id}
                     d={edgePath(edge.points)}
                     fill="none"
                     stroke={color}
@@ -211,7 +250,7 @@ export function Pictogram({
                     markerEnd={edge.dashed ? undefined : edge.emphasis ? `url(#arrow-hot-${story.id})` : `url(#arrow-${story.id})`}
                   />
                   {numberAt && edge.number ? (
-                    <g>
+                    <g data-testid="pictogram-number" data-edge-id={edge.id}>
                       <circle cx={numberAt.x} cy={numberAt.y} r="13" fill="#fff" stroke="#10069F" strokeWidth="1.6" />
                       <text x={numberAt.x} y={numberAt.y + 5} textAnchor="middle" fontSize="13" fontWeight="600" fill="#10069F">
                         {edge.number}
@@ -219,7 +258,7 @@ export function Pictogram({
                     </g>
                   ) : null}
                   {edge.label ? (
-                    <g>
+                    <g data-testid="pictogram-edge-label" data-edge-id={edge.id}>
                       <rect x={edge.labelX} y={edge.labelY} width={edge.labelW} height={edge.labelH} rx="4" fill="#fff" stroke="#e2e8f0" />
                       <text x={edge.labelX + edge.labelW / 2} y={edge.labelY + 15} textAnchor="middle" fontSize="14" fill={color}>
                         {edge.label}
@@ -232,19 +271,42 @@ export function Pictogram({
             {model.nodes.map((node) => {
               const current = isCurrent(node.sentenceIds);
               return (
-                <g key={node.id} transform={`translate(${node.x} ${node.y})`}>
+                <g
+                  key={node.id}
+                  data-testid={node.kind === "note" ? "pictogram-note" : "pictogram-node"}
+                  data-kind={node.kind}
+                  data-node-id={node.id}
+                  transform={`translate(${node.x} ${node.y})`}
+                >
                   {current && node.kind !== "note" ? (
-                    <rect x="4" y="0" width={node.width - 8} height="58" rx="10" fill="#eff6ff" stroke="#10069F" strokeWidth="1.5" />
+                    <rect
+                      data-testid="pictogram-highlight"
+                      x={PICTOGRAM_METRICS.highlightX}
+                      y={PICTOGRAM_METRICS.highlightY}
+                      width={node.width - PICTOGRAM_METRICS.highlightX * 2}
+                      height={PICTOGRAM_METRICS.highlightH}
+                      rx="10"
+                      fill="#eff6ff"
+                      stroke="#10069F"
+                      strokeWidth="1.5"
+                    />
                   ) : null}
                   {node.kind === "actor" ? (
-                    <circle cx={node.width / 2} cy="28" r="24" fill="#eff6ff" stroke={current ? "#10069F" : "#334155"} strokeWidth="1.6" />
+                    <circle
+                      cx={node.width / 2}
+                      cy={PICTOGRAM_METRICS.iconCy}
+                      r={PICTOGRAM_METRICS.actorR}
+                      fill="#eff6ff"
+                      stroke={current ? "#10069F" : "#334155"}
+                      strokeWidth="1.6"
+                    />
                   ) : null}
                   {node.kind === "note" ? (
                     <rect width={node.width} height={node.height} rx="6" fill="#fffbeb" stroke="#d97706" strokeDasharray="4 3" />
                   ) : null}
                   {node.kind !== "note" && node.icon ? (
-                    <g transform={`translate(${node.width / 2 - 18} 8)`} color={node.emphasis ? "#C2410C" : "#0f172a"}>
-                      <Glyph name={node.icon} size={36} />
+                    <g transform={`translate(${node.width / 2 - PICTOGRAM_METRICS.iconSize / 2} ${PICTOGRAM_METRICS.iconCy - PICTOGRAM_METRICS.iconSize / 2})`} color={node.emphasis ? "#C2410C" : "#0f172a"}>
+                      <Glyph name={node.icon} size={PICTOGRAM_METRICS.iconSize} />
                     </g>
                   ) : null}
                   {node.kind === "note" ? (
@@ -255,10 +317,10 @@ export function Pictogram({
                     ))
                   ) : (
                     <>
-                      <text x={node.width / 2} y="70" textAnchor="middle" fontSize="15" fontWeight="600" fill={node.emphasis ? "#C2410C" : "#0f172a"}>
+                      <text x={node.width / 2} y={PICTOGRAM_METRICS.nameY} textAnchor="middle" fontSize={PICTOGRAM_METRICS.nameSize} fontWeight="600" fill={node.emphasis ? "#C2410C" : "#0f172a"}>
                         {node.name}
                       </text>
-                      <text x={node.width / 2} y="84" textAnchor="middle" fontSize="11" fill="#64748b">
+                      <text x={node.width / 2} y={PICTOGRAM_METRICS.nameEnY} textAnchor="middle" fontSize={PICTOGRAM_METRICS.nameEnSize} fill="#64748b">
                         {node.nameEn}
                       </text>
                     </>
