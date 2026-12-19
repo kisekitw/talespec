@@ -114,6 +114,7 @@ export function ReplayScreen({ workshop }: { workshop: Workshop }) {
         activeNumber={number > 0 ? number : null}
         drillSentenceIds={story.sentences.filter((sentence) => linksFrom(workshop, story.id, sentence.id).length > 0).map((sentence) => sentence.id)}
         onDrill={setDrillFor}
+        onSelect={setNumber}
       />
       <section className="rounded-lg border border-[#DBDAF1] bg-white px-6 py-6 text-[#2B2A3E]">
         <p className="text-sm text-[#555464]">{number === 0 ? "準備從頭開始" : `第 ${number} 句`}</p>

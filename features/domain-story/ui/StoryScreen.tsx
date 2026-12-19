@@ -13,6 +13,7 @@ export function StoryScreen({ workshop }: { workshop: Workshop }) {
   const [storyId, setStoryId] = useState(focus.id);
   const [drillFor, setDrillFor] = useState<string | null>(null);
   const story = workshop.stories.find((item) => item.id === storyId) ?? focus;
+  const [selectedNumber, setSelectedNumber] = useState<number | null>(story.sentences.at(-1)?.number ?? null);
 
   return (
     <div data-testid="story-screen" className="space-y-4">
@@ -32,6 +33,7 @@ export function StoryScreen({ workshop }: { workshop: Workshop }) {
             onClick={() => {
               setStoryId(item.id);
               setDrillFor(null);
+              setSelectedNumber(item.sentences.at(-1)?.number ?? null);
             }}
             className={`min-h-11 rounded-md px-3 text-base leading-6 ${item.id === story.id ? "bg-[#10069F] text-white" : "bg-[#EFF2F4] text-[#2B2A3E]"}`}
           >
@@ -45,6 +47,8 @@ export function StoryScreen({ workshop }: { workshop: Workshop }) {
         onOpen={(next) => {
           setStoryId(next);
           setDrillFor(null);
+          const opened = workshop.stories.find((item) => item.id === next);
+          setSelectedNumber(opened?.sentences.at(-1)?.number ?? null);
         }}
       />
       {drillFor ? (
@@ -60,6 +64,7 @@ export function StoryScreen({ workshop }: { workshop: Workshop }) {
                   if (!child) return;
                   setStoryId(child.id);
                   setDrillFor(null);
+                  setSelectedNumber(child.sentences.at(-1)?.number ?? null);
                 }}
               >
                 打開：{child?.title}
@@ -70,14 +75,15 @@ export function StoryScreen({ workshop }: { workshop: Workshop }) {
       ) : null}
       <Pictogram
         story={story}
-        activeNumber={story.sentences.at(-1)?.number ?? null}
+        activeNumber={selectedNumber}
         drillSentenceIds={story.sentences.filter((sentence) => linksFrom(workshop, story.id, sentence.id).length > 0).map((sentence) => sentence.id)}
         onDrill={setDrillFor}
+        onSelect={setSelectedNumber}
       />
       <section className="rounded-lg border border-[#DBDAF1] bg-white p-4">
         <h2 className="text-lg font-semibold leading-7">句子表</h2>
         <div className="mt-3">
-          <SentenceTable story={story} />
+          <SentenceTable story={story} selectedNumber={selectedNumber} onSelect={setSelectedNumber} />
         </div>
       </section>
     </div>

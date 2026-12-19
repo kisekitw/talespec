@@ -52,6 +52,7 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
   /** A phase the live facilitator offered; the expert moves there by accepting it. */
   const [offeredPhase, setOfferedPhase] = useState<FacilitationPhase | null>(null);
   const [drillFor, setDrillFor] = useState<string | null>(null);
+  const [selectedNumber, setSelectedNumber] = useState<number | null>(null);
   const [mapSession, setMapSession] = useState<StoryMapSession | null>(null);
   const [mapProgress, setMapProgress] = useState("");
   const [plainIds, setPlainIds] = useState<Record<string, boolean>>({});
@@ -86,6 +87,11 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
 
   const shown = guiding ? picture : selected;
   const pending = proposals.filter((proposal) => proposal.status === "proposed");
+
+  const lastSentence = shown.sentences.at(-1)?.number ?? null;
+  useEffect(() => {
+    setSelectedNumber(lastSentence);
+  }, [shown.id, lastSentence]);
   const notes = useMemo(() => reviewGrammar(shown), [shown]);
 
   /**
@@ -461,9 +467,10 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
         ) : null}
         <Pictogram
           story={shown}
-          activeNumber={shown.sentences.at(-1)?.number ?? null}
+          activeNumber={selectedNumber ?? shown.sentences.at(-1)?.number ?? null}
           drillSentenceIds={shown.sentences.filter((sentence) => linksFrom(workshop, shown.id, sentence.id).length > 0).map((sentence) => sentence.id)}
           onDrill={setDrillFor}
+          onSelect={setSelectedNumber}
         />
         <div className="rounded-3xl border border-[#DBDAF1] bg-white p-4" data-testid="grammar-notes">
           <h2 className="font-semibold text-xl">文法小提醒</h2>
@@ -480,6 +487,8 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
           <div className="mt-3">
             <SentenceTable
               story={shown}
+              selectedNumber={selectedNumber ?? shown.sentences.at(-1)?.number ?? null}
+              onSelect={setSelectedNumber}
               pending={pending.map((proposal) => ({
                 id: proposal.id,
                 actorName: proposal.draft.actorName,

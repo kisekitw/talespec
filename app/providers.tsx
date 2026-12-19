@@ -2,6 +2,8 @@
 
 import { createZipArchive } from "@/features/artifacts/infrastructure/zip-archive";
 import { ArtifactServicesProvider } from "@/features/artifacts/ui/artifact-services";
+import { createElkDiagramLayout } from "@/features/domain-story/infrastructure/elk-diagram-layout";
+import { DiagramLayoutProvider } from "@/features/domain-story/ui/diagram-services";
 import { createHttpFacilitatorGateway } from "@/features/facilitation/infrastructure/http-facilitator-gateway";
 import { createHttpSpeechToText } from "@/features/facilitation/infrastructure/http-speech-to-text";
 import { FacilitationServicesProvider } from "@/features/facilitation/ui/facilitation-services";
@@ -25,6 +27,7 @@ const importer = createSourceImporter({
   newId: () => `src-${crypto.randomUUID().slice(0, 8)}`,
   now: () => new Date(),
 });
+const diagramLayout = createElkDiagramLayout();
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
@@ -32,7 +35,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <SourceImporterProvider importer={importer}>
         <UiPreferencesProvider createStore={openPreferences}>
           <ArtifactServicesProvider archive={archive} now={clock}>
-            <WorkshopProvider createStore={openBrowserStore}>{children}</WorkshopProvider>
+            <DiagramLayoutProvider layout={diagramLayout}>
+              <WorkshopProvider createStore={openBrowserStore}>{children}</WorkshopProvider>
+            </DiagramLayoutProvider>
           </ArtifactServicesProvider>
         </UiPreferencesProvider>
       </SourceImporterProvider>

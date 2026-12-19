@@ -10,7 +10,17 @@ export type PendingSentenceRow = {
   natural: string;
 };
 
-export function SentenceTable({ story, pending = [] }: { story: DomainStory; pending?: PendingSentenceRow[] }) {
+export function SentenceTable({
+  story,
+  pending = [],
+  selectedNumber = null,
+  onSelect,
+}: {
+  story: DomainStory;
+  pending?: PendingSentenceRow[];
+  selectedNumber?: number | null;
+  onSelect?: (number: number) => void;
+}) {
   return (
     <div>
       <table className="w-full border-collapse text-left text-base leading-6 max-md:block">
@@ -34,7 +44,15 @@ export function SentenceTable({ story, pending = [] }: { story: DomainStory; pen
             const receiver = sentence.receiverId ? actorOf(story, sentence.receiverId)?.name : "";
             const actor = actorOf(story, sentence.actorId)?.name;
             return (
-              <tr key={sentence.id} className="border-b border-[#EFF2F4] max-md:mb-3 max-md:block max-md:rounded-md max-md:border max-md:border-[#DBDAF1] max-md:p-3">
+              <tr
+                key={sentence.id}
+                data-sentence={sentence.id}
+                aria-selected={selectedNumber === sentence.number}
+                onClick={() => onSelect?.(sentence.number)}
+                className={`border-b border-[#EFF2F4] max-md:mb-3 max-md:block max-md:rounded-md max-md:border max-md:border-[#DBDAF1] max-md:p-3 ${
+                  selectedNumber === sentence.number ? "bg-[#E9EBFA]" : ""
+                } ${onSelect ? "cursor-pointer" : ""}`}
+              >
                 <td className="py-2 pr-3 max-md:block max-md:py-0 max-md:text-sm max-md:text-[#555464]">
                   <span className="md:hidden">第 </span>
                   {sentence.number}
