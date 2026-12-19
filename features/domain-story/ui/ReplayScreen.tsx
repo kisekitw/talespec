@@ -88,7 +88,7 @@ export function ReplayScreen({ workshop }: { workshop: Workshop }) {
               aria-label={`選擇故事：${item.title}`}
               aria-current={item.id === story.id ? "true" : undefined}
               onClick={() => choose(item.id)}
-              className={`rounded-md px-3 py-1 text-sm ${item.id === story.id ? "bg-[#1570EF] text-white" : "bg-slate-100 text-slate-800"}`}
+              className={`rounded-md px-3 py-1 text-sm ${item.id === story.id ? "bg-[#10069F] text-white" : "bg-[#EFF2F4] text-[#2B2A3E]"}`}
             >
               {item.title}
             </button>
@@ -101,7 +101,7 @@ export function ReplayScreen({ workshop }: { workshop: Workshop }) {
           {linksFrom(workshop, story.id, drillFor).map((link) => {
             const child = workshop.stories.find((item) => item.id === link.childStoryId);
             return (
-              <button key={link.childStoryId} type="button" className="rounded-md border border-slate-200 bg-white px-3 py-1 text-sm" onClick={() => child && choose(child.id)}>
+              <button key={link.childStoryId} type="button" className="rounded-md border border-[#DBDAF1] bg-white px-3 py-1 text-sm" onClick={() => child && choose(child.id)}>
                 打開：{child?.title}
               </button>
             );
@@ -115,31 +115,31 @@ export function ReplayScreen({ workshop }: { workshop: Workshop }) {
         drillSentenceIds={story.sentences.filter((sentence) => linksFrom(workshop, story.id, sentence.id).length > 0).map((sentence) => sentence.id)}
         onDrill={setDrillFor}
       />
-      <section className="rounded-lg border border-slate-200 bg-white px-6 py-6 text-slate-900">
-        <p className="text-sm text-slate-500">{number === 0 ? "準備從頭開始" : `第 ${number} 句`}</p>
+      <section className="rounded-lg border border-[#DBDAF1] bg-white px-6 py-6 text-[#2B2A3E]">
+        <p className="text-sm text-[#555464]">{number === 0 ? "準備從頭開始" : `第 ${number} 句`}</p>
         <p data-testid="replay-line" className="mt-3 text-3xl font-semibold leading-tight md:text-4xl">
           {number === 0 ? "我們從第一句再聽一次。" : sentence?.natural}
         </p>
-        {sentence?.annotation ? <p className="mt-3 text-base text-slate-600">旁邊註著：{sentence.annotation}</p> : null}
+        {sentence?.annotation ? <p className="mt-3 text-base text-[#555464]">旁邊註著：{sentence.annotation}</p> : null}
         <div className="mt-6 flex flex-wrap items-center gap-2">
-          <button type="button" className="rounded-md border border-slate-200 px-3 py-1.5 text-sm" onClick={() => { setNumber(0); setPlaying(false); }}>
+          <button type="button" className="rounded-md border border-[#DBDAF1] px-3 py-1.5 text-sm" onClick={() => { setNumber(0); setPlaying(false); }}>
             從頭
           </button>
-          <button type="button" className="rounded-md border border-slate-200 px-3 py-1.5 text-sm" onClick={() => setNumber((current) => Math.max(0, current - 1))}>
+          <button type="button" className="rounded-md border border-[#DBDAF1] px-3 py-1.5 text-sm" onClick={() => setNumber((current) => Math.max(0, current - 1))}>
             上一句
           </button>
-          <button type="button" className="rounded-md border border-slate-200 px-3 py-1.5 text-sm" onClick={() => setNumber((current) => Math.min(story.sentences.length, current + 1))}>
+          <button type="button" className="rounded-md border border-[#DBDAF1] px-3 py-1.5 text-sm" onClick={() => setNumber((current) => Math.min(story.sentences.length, current + 1))}>
             下一句
           </button>
-          <button type="button" className="rounded-md bg-[#1570EF] px-3 py-1.5 text-sm text-white" onClick={() => { setNumber(number === 0 ? 1 : number); setPlaying(true); }}>
+          <button type="button" className="rounded-md bg-[#10069F] px-3 py-1.5 text-sm text-white" onClick={() => { setNumber(number === 0 ? 1 : number); setPlaying(true); }}>
             {playing ? "播放中" : "連續播放"}
           </button>
         </div>
         {sentence ? (
-          <div className="mt-6 border-t border-slate-200 pt-4">
+          <div className="mt-6 border-t border-[#DBDAF1] pt-4">
             <p className="text-base font-medium">這樣對嗎？</p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" className="rounded-md bg-[#1570EF] px-4 py-2 text-sm text-white" onClick={() => answer("yes")}>
+              <button type="button" className="rounded-md bg-[#10069F] px-4 py-2 text-sm text-white" onClick={() => answer("yes")}>
                 對
               </button>
               <input
@@ -147,9 +147,9 @@ export function ReplayScreen({ workshop }: { workshop: Workshop }) {
                 onChange={(event) => setNote(event.target.value)}
                 placeholder="不對的話，補一句…"
                 aria-label="補充"
-                className="min-w-64 flex-1 rounded-md border border-slate-200 px-3 py-2 text-sm"
+                className="min-w-64 flex-1 rounded-md border border-[#DBDAF1] px-3 py-2 text-sm"
               />
-              <button type="button" className="rounded-md border border-slate-200 px-4 py-2 text-sm" onClick={() => answer("no")}>
+              <button type="button" className="rounded-md border border-[#DBDAF1] px-4 py-2 text-sm" onClick={() => answer("no")}>
                 不對，我補充
               </button>
             </div>

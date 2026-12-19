@@ -15,7 +15,7 @@ The browser starts empty (`talespec-v2` and `talespec-ui` removed once). The scr
 | `example-mapping` | 實例對照 | The 計算新合約的月付 board shows 中型車 / 897.80, and undo survives a reload |
 | `scenarios` | 情境 | 中型車合約的月付 shows 897.80 in prose; Gherkin appears only after 打開 Gherkin |
 | `traceability` | 追溯 | One sentence card is selected and 中型車合約的月付 is related; clicking the scenario selects it |
-| `mobile-layout` | 工作區 shell at 390×844 | The sidebar is collapsed, 選單 opens it, and home plus 故事地圖 do not widen the page |
+| `mobile-layout` | 工作區 shell at 390×844 | The five steps stay in the header, 輔助工具 opens the supporting panel, and home plus 故事地圖 do not widen the page |
 | `sentence-proposal` | 引導, live proposal | A faded sentence stays off the picture until 畫上這句; desktop and phone screenshots |
 | `planning-export` | 成果 | Alphorn's zip contains `planning.md` with every meeting section, and the phone page does not widen |
 

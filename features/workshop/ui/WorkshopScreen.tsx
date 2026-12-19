@@ -7,6 +7,7 @@ import { FacilitateScreen } from "@/features/facilitation/ui/FacilitateScreen";
 import { SourcesScreen } from "@/features/requirement-sources/ui/SourcesScreen";
 import { MapScreen } from "@/features/story-map/ui/MapScreen";
 import { ReplayScreen } from "@/features/domain-story/ui/ReplayScreen";
+import { StoryScreen } from "@/features/domain-story/ui/StoryScreen";
 import { ScenarioScreen } from "@/features/scenarios/ui/ScenarioScreen";
 import { TraceScreen } from "@/features/traceability/ui/TraceScreen";
 import { useWorkshops } from "@/features/workshop/ui/workshop-context";
@@ -15,6 +16,7 @@ import type { ComponentType } from "react";
 import type { Workshop } from "@/features/workshop/domain/workshop";
 
 const views: Record<WorkshopView, ComponentType<{ workshop: Workshop }>> = {
+  story: StoryScreen,
   sources: SourcesScreen,
   facilitate: FacilitateScreen,
   replay: ReplayScreen,

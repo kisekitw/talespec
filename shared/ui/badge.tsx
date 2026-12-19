@@ -5,11 +5,11 @@ import { cn } from "@/shared/ui/cn";
 const badgeVariants = cva("inline-flex items-center rounded-md border px-1.5 py-0.5 text-xs font-medium", {
   variants: {
     tone: {
-      neutral: "border-slate-200 bg-slate-50 text-slate-700",
-      brand: "border-blue-200 bg-blue-50 text-[#175CD3]",
-      success: "border-emerald-200 bg-emerald-50 text-emerald-700",
-      warning: "border-amber-200 bg-amber-50 text-amber-800",
-      danger: "border-red-200 bg-red-50 text-red-700",
+      neutral: "border-[#DBDAF1] bg-[#EFF2F4] text-[#2B2A3E]",
+      brand: "border-[#DBDAF1] bg-[#E9EBFA] text-[#10069F]",
+      success: "border-[#DBDAF1] bg-[#F6F8F9] text-[#2B2A3E]",
+      warning: "border-[#DBDAF1] bg-[#F6F5FC] text-[#2B2A3E]",
+      danger: "border-[#DBDAF1] bg-[#F6F5FC] text-[#2B2A3E]",
     },
   },
   defaultVariants: { tone: "neutral" },

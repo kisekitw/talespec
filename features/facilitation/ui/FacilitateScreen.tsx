@@ -248,24 +248,24 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
         more="領域專家用自己的話講。主持人只問工作坊裡該問的問題，並把句子畫上去。不確定的事先標成假設，規則留到實例對照。"
       />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(300px,380px)_1fr]">
-      <section className="flex h-[calc(100vh-12rem)] flex-col rounded-lg border border-slate-200 bg-white p-4">
+      <section className="flex h-[calc(100vh-12rem)] flex-col rounded-lg border border-[#DBDAF1] bg-white p-4">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <h1 className="font-semibold text-3xl">引導</h1>
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-[#6a4b2b]">主持人兼建模</span>
+          <span className="rounded-full bg-[#EFF2F4] px-2 py-0.5 text-xs text-[#6a4b2b]">主持人兼建模</span>
         </div>
         <div className="mb-3 flex flex-wrap gap-2">
-          <button type="button" onClick={() => startGuide()} className="rounded-full bg-[#1570EF] px-3 py-1.5 text-sm text-white">
+          <button type="button" onClick={() => startGuide()} className="min-h-11 rounded-full bg-[#10069F] px-3 py-1.5 text-sm text-white">
             從頭示範引導
           </button>
-          <button type="button" onClick={startMap} className="rounded-full border border-slate-200 px-3 py-1.5 text-sm">
+          <button type="button" onClick={startMap} className="rounded-full border border-[#DBDAF1] px-3 py-1.5 text-sm">
             用這則故事排地圖
           </button>
           {guiding ? (
-            <button type="button" onClick={stopGuide} className="rounded-full border border-slate-200 px-3 py-1.5 text-sm">
+            <button type="button" onClick={stopGuide} className="rounded-full border border-[#DBDAF1] px-3 py-1.5 text-sm">
               回到完成的示範
             </button>
           ) : null}
-          <label className="flex items-center gap-2 text-sm text-slate-600">
+          <label className="flex items-center gap-2 text-sm text-[#555464]">
             <input
               type="checkbox"
               checked={live}
@@ -280,14 +280,14 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
             <p
               key={bubble.id}
               className={`max-w-[95%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm leading-6 ${
-                bubble.role === "moderator" ? "bg-slate-50 text-slate-800" : "ml-auto bg-blue-50 text-slate-800"
+                bubble.role === "moderator" ? "bg-[#F6F8F9] text-[#2B2A3E]" : "ml-auto bg-[#E9EBFA] text-[#2B2A3E]"
               }`}
             >
-              <span className="mb-1 block text-xs text-slate-500">{bubble.role === "moderator" ? "主持人" : "領域專家"}</span>
+              <span className="mb-1 block text-xs text-[#555464]">{bubble.role === "moderator" ? "主持人" : "領域專家"}</span>
               {plainIds[bubble.id] ? plainLanguage(bubble.text) : bubble.text}
               <button
                 type="button"
-                className="mt-1 block text-xs text-[#175CD3]"
+                className="mt-1 block text-xs text-[#10069F]"
                 onClick={() => setPlainIds((current) => ({ ...current, [bubble.id]: !current[bubble.id] }))}
               >
                 {plainIds[bubble.id] ? "看原話" : "說白話"}
@@ -314,7 +314,7 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
                 type="button"
                 onClick={() => speak(suggestion.label)}
                 data-testid="suggestion"
-                className="rounded-2xl border border-slate-200 bg-white px-3 py-2 text-left text-sm hover:border-[#1570EF]"
+                className="rounded-2xl border border-[#DBDAF1] bg-white px-3 py-2 text-left text-sm hover:border-[#10069F]"
               >
                 {suggestion.label}
               </button>
@@ -326,42 +326,42 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
             type="button"
             data-testid="advance-phase"
             onClick={() => acceptPhase(offeredPhase)}
-            className="mt-3 self-start rounded-full bg-[#1570EF] px-3 py-1.5 text-sm text-white"
+            className="mt-3 self-start rounded-full bg-[#10069F] px-3 py-1.5 text-sm text-white"
           >
             進入下一階段：{FACILITATION_PHASES.find((item) => item.id === offeredPhase)?.label}
           </button>
         ) : null}
         {mapProgress ? (
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <p data-testid="map-progress" className="text-xs font-medium text-[#175CD3]">{mapProgress}</p>
+            <p data-testid="map-progress" className="text-xs font-medium text-[#10069F]">{mapProgress}</p>
             {mapSession && mapSession.stage !== "done" ? (
               <>
-                <button type="button" className="rounded-full border border-slate-200 px-2 py-0.5 text-xs" onClick={() => void speak("一題一題問")}>一題一題問</button>
-                <button type="button" className="rounded-full border border-slate-200 px-2 py-0.5 text-xs" onClick={() => void speak("貼上已知")}>貼上已知</button>
-                <button type="button" className="rounded-full border border-slate-200 px-2 py-0.5 text-xs" onClick={() => void speak("先猜")}>先猜</button>
+                <button type="button" className="rounded-full border border-[#DBDAF1] px-2 py-0.5 text-xs" onClick={() => void speak("一題一題問")}>一題一題問</button>
+                <button type="button" className="rounded-full border border-[#DBDAF1] px-2 py-0.5 text-xs" onClick={() => void speak("貼上已知")}>貼上已知</button>
+                <button type="button" className="rounded-full border border-[#DBDAF1] px-2 py-0.5 text-xs" onClick={() => void speak("先猜")}>先猜</button>
               </>
             ) : null}
           </div>
         ) : null}
         {sharpened ? (
-          <div data-testid="sharpen-preview" className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm leading-6">
+          <div data-testid="sharpen-preview" className="mt-3 rounded-lg border border-[#DBDAF1] bg-[#F6F8F9] p-3 text-sm leading-6">
             <p>{sharpened.missed}</p>
             <p>{sharpened.material}</p>
             <p>{sharpened.method}</p>
             <p>{sharpened.check}</p>
-            <p className="mt-2 whitespace-pre-wrap text-slate-500">{draft}</p>
+            <p className="mt-2 whitespace-pre-wrap text-[#555464]">{draft}</p>
             <p className="whitespace-pre-wrap">{sharpened.rewrite}</p>
             <div className="mt-2 flex gap-2">
-              <button type="button" className="rounded-md bg-[#1570EF] px-2 py-1 text-xs text-white" onClick={() => { setDraft(sharpened.rewrite); setSharpened(null); }}>採用這版</button>
-              <button type="button" className="rounded-md border border-slate-200 px-2 py-1 text-xs" onClick={() => setSharpened(null)}>先不要</button>
+              <button type="button" className="rounded-md bg-[#10069F] px-2 py-1 text-xs text-white" onClick={() => { setDraft(sharpened.rewrite); setSharpened(null); }}>採用這版</button>
+              <button type="button" className="rounded-md border border-[#DBDAF1] px-2 py-1 text-xs" onClick={() => setSharpened(null)}>先不要</button>
             </div>
           </div>
         ) : null}
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" className="rounded-md border border-slate-200 px-2 py-1 text-xs" onClick={() => setSharpened(sharpen(draft))}>說深一點</button>
+          <button type="button" className="rounded-md border border-[#DBDAF1] px-2 py-1 text-xs" onClick={() => setSharpened(sharpen(draft))}>說深一點</button>
           <button
             type="button"
-            className="rounded-md border border-slate-200 px-2 py-1 text-xs"
+            className="rounded-md border border-[#DBDAF1] px-2 py-1 text-xs"
             onClick={() => {
               const last = [...bubbles].reverse().find((bubble) => bubble.role === "moderator");
               setDraft(helpPhrase(phase, last?.text ?? "").phrase);
@@ -370,7 +370,7 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
             怎麼說比較好
           </button>
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-600">
+        <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-[#555464]">
           <VoiceControl
             fallback={suggestions[0]?.label ?? "觀眾告訴收銀員想看的場次。"}
             autoSend={autoSend}
@@ -402,9 +402,9 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
             onChange={(event) => setDraft(event.target.value)}
             placeholder="用自己的話接下去…"
             aria-label="跟主持人說"
-            className="flex-1 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm"
+            className="min-h-11 flex-1 rounded-full border border-[#DBDAF1] bg-white px-4 py-2 text-base"
           />
-          <button type="submit" className="rounded-md bg-[#1570EF] px-4 py-2 text-sm text-white" disabled={busy}>
+          <button type="submit" className="min-h-11 rounded-md bg-[#10069F] px-4 py-2 text-sm text-white" disabled={busy}>
             送出
           </button>
         </form>
@@ -421,7 +421,7 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
                 setStoryId(story.id);
                 if (!guiding) setPicture(story);
               }}
-              className={`rounded-md px-3 py-1 text-sm ${story.id === (guiding ? focus.id : storyId) ? "bg-[#1570EF] text-white" : "bg-slate-100 text-slate-800"}`}
+              className={`rounded-md px-3 py-1 text-sm ${story.id === (guiding ? focus.id : storyId) ? "bg-[#10069F] text-white" : "bg-[#EFF2F4] text-[#2B2A3E]"}`}
               disabled={guiding && story.id !== focus.id}
             >
               {story.title}
@@ -445,7 +445,7 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
                 <button
                   key={link.childStoryId}
                   type="button"
-                  className="rounded-md border border-slate-200 bg-white px-3 py-1 text-sm"
+                  className="rounded-md border border-[#DBDAF1] bg-white px-3 py-1 text-sm"
                   onClick={() => {
                     if (!child) return;
                     setStoryId(child.id);
@@ -465,17 +465,17 @@ export function FacilitateScreen({ workshop }: { workshop: Workshop }) {
           drillSentenceIds={shown.sentences.filter((sentence) => linksFrom(workshop, shown.id, sentence.id).length > 0).map((sentence) => sentence.id)}
           onDrill={setDrillFor}
         />
-        <div className="rounded-3xl border border-slate-200 bg-white p-4" data-testid="grammar-notes">
+        <div className="rounded-3xl border border-[#DBDAF1] bg-white p-4" data-testid="grammar-notes">
           <h2 className="font-semibold text-xl">文法小提醒</h2>
           <ul className="mt-2 space-y-1 text-sm leading-6">
             {notes.map((note, index) => (
-              <li key={`${note.rule}-${index}`} className={note.severity === "attention" ? "text-[#175CD3]" : "text-slate-700"}>
+              <li key={`${note.rule}-${index}`} className={note.severity === "attention" ? "text-[#10069F]" : "text-[#2B2A3E]"}>
                 {note.message}
               </li>
             ))}
           </ul>
         </div>
-        <details className="rounded-3xl border border-slate-200 bg-white p-4">
+        <details className="rounded-3xl border border-[#DBDAF1] bg-white p-4">
           <summary className="cursor-pointer text-sm">句子表（依據）</summary>
           <div className="mt-3">
             <SentenceTable

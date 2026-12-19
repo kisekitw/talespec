@@ -17,7 +17,7 @@ The produced `planning.md` is also written to `evidence/planning-export/planning
 
 1. Open the home page.
 2. On the card 阿爾卑斯租車, choose 打開.
-3. In the sidebar 工作區, choose 成果.
+3. In the header 工作區, choose 成果.
 4. Choose 規劃文件 and read the preview.
 5. Choose 下載全部（.zip）.
 
@@ -29,7 +29,7 @@ node .cursor/skills/verify-talespec/scripts/drive.mjs planning-export
 
 Selectors:
 
-- Article 阿爾卑斯租車, link 打開, sidebar link 成果 with `aria-current="page"`, `getByTestId("artifacts-screen")`.
+- Article 阿爾卑斯租車, link 打開, header link 成果 with `aria-current="page"`, `getByTestId("artifacts-screen")`.
 - `getByTestId("artifact-file")` count 7. The one whose text is 規劃文件 becomes `aria-current="true"`.
 - `getByTestId("artifact-preview")` contains each meeting heading, 尚未記錄, and `A6-2`.
 - `getByRole("button", { name: "下載全部（.zip）" })` saves a zip. `planning.md` inside it has the same headings. A `.feature` entry contains `@A6-2`.

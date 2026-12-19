@@ -129,6 +129,21 @@ async function openFromHome(page, notes, evidenceDir, title) {
 }
 
 async function openView(page, label) {
+  const supporting = new Set(["需求資料", "引導", "重述", "追溯"]);
+  if (supporting.has(label)) {
+    const panel = page.getByRole("navigation", { name: "輔助工具" });
+    if (!(await panel.isVisible())) {
+      await page.getByRole("button", { name: "輔助工具", exact: true }).click();
+    }
+    await expect(panel).toBeVisible();
+    const link = panel.getByRole("link", { name: label, exact: true });
+    await link.click();
+    if (!(await panel.isVisible())) {
+      await page.getByRole("button", { name: "輔助工具", exact: true }).click();
+    }
+    await expect(panel.getByRole("link", { name: label, exact: true })).toHaveAttribute("aria-current", "page");
+    return;
+  }
   const link = page.getByRole("navigation", { name: "工作區" }).getByRole("link", { name: label, exact: true });
   await link.click();
   await expect(link).toHaveAttribute("aria-current", "page");
@@ -151,31 +166,33 @@ async function driveMobileLayout(page, notes, evidenceDir) {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "工作區" })).toBeVisible();
   const nav = page.getByRole("navigation", { name: "工作區" });
-  const menu = page.getByRole("button", { name: "選單", exact: true });
-  await expect(nav).toBeHidden();
-  await expect(menu).toBeVisible();
-  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  const tools = page.getByRole("button", { name: "輔助工具", exact: true });
+  await expect(nav).toBeVisible();
+  await expect(nav.getByRole("link", { name: "故事地圖", exact: true })).toBeVisible();
+  await expect(tools).toBeVisible();
+  await expect(tools).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("navigation", { name: "輔助工具" })).toBeHidden();
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   const homeOverflow = await overflow();
   if (homeOverflow > 0) throw new Error(`home page is ${homeOverflow}px wider than the viewport`);
   await shot(page, evidenceDir, notes, "home.png");
-  check(notes, "home sidebar is collapsed and the page does not overflow");
+  check(notes, "home keeps the five steps visible, the tool panel closed, and the page does not overflow");
 
-  await menu.click();
-  await expect(nav).toBeVisible();
-  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await tools.click();
+  await expect(page.getByRole("navigation", { name: "輔助工具" })).toBeVisible();
+  await expect(tools).toHaveAttribute("aria-expanded", "true");
   await shot(page, evidenceDir, notes, "menu-open.png");
-  check(notes, "選單 opens the sidebar");
+  check(notes, "輔助工具 opens the supporting panel");
 
   await nav.getByRole("link", { name: "故事地圖", exact: true }).click();
   await expect(page).toHaveURL(/\/w\/metropolis\/map$/);
   await expect(page.getByTestId("map-screen")).toBeVisible();
-  await expect(nav).toBeHidden();
+  await expect(page.getByRole("navigation", { name: "輔助工具" })).toBeHidden();
   const mapOverflow = await overflow();
   if (mapOverflow > 0) throw new Error(`story map page is ${mapOverflow}px wider than the viewport`);
   await shot(page, evidenceDir, notes, "story-map.png");
   check(notes, "story map stays inside the phone width");
-  notes.endState = "At 390×844 the home sidebar is collapsed, 選單 opens it, and neither home nor the story map widens the page.";
+  notes.endState = "At 390×844 the five steps stay in the header, 輔助工具 opens the supporting panel, and neither home nor the story map widens the page.";
 }
 
 async function driveDomainStory(page, notes, evidenceDir) {

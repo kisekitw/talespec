@@ -15,7 +15,7 @@ Passing this journey means 阿爾卑斯租車 opens 追溯 with exactly one sele
 
 1. Open the home page.
 2. On the card 阿爾卑斯租車, choose 打開.
-3. In the sidebar 工作區, choose 追溯.
+3. Open 輔助工具, then choose 追溯.
 4. The sentence the first scenario comes from is already selected. Read the related scenario 中型車合約的月付.
 5. Click that scenario card (the card itself, not its 打開 link).
 
@@ -29,7 +29,7 @@ node .cursor/skills/verify-talespec/scripts/drive.mjs traceability
 
 Selectors:
 
-- Article 阿爾卑斯租車, link 打開, sidebar link 追溯 with `aria-current="page"`, `getByTestId("trace-screen")`.
+- Article 阿爾卑斯租車, link 打開, 輔助工具 then link 追溯 with `aria-current="page"`, `getByTestId("trace-screen")`.
 - `locator("[data-testid='trace-node'][data-state='selected']")` count 1, `data-kind="sentence"`, text 第 2 句.
 - `locator("[data-testid='trace-node'][data-kind='scenario']").filter({ hasText: "中型車合約的月付" })` has `data-state="related"`. If that card is missing, stop.
 - Click the scenario card. URL matches `node=scenario:` or `node=scenario%3A`. The card's `aria-pressed` is `true`. Selected count is still 1.

@@ -16,7 +16,7 @@ Passing this journey means the opened rule shows an example titled with 中型�
 
 1. Open the home page.
 2. On the card 阿爾卑斯租車, choose 打開.
-3. In the sidebar 工作區, choose 實例對照.
+3. In the header 工作區, choose 實例對照.
 4. Choose 計算新合約的月付.
 5. Open the first rule. Read the example.
 6. Choose 新增規則, then 復原, then reload the page.
@@ -29,7 +29,7 @@ node .cursor/skills/verify-talespec/scripts/drive.mjs example-mapping
 
 Selectors:
 
-- Article 阿爾卑斯租車, link 打開, then sidebar link 實例對照 (`aria-current="page"`).
+- Article 阿爾卑斯租車, link 打開, then header link 實例對照 (`aria-current="page"`).
 - `getByTestId("example-board")`.
 - `getByRole("button", { name: "計算新合約的月付" })`. If it never appears, stop. The sample board is not on screen.
 - `getByRole("textbox", { name: "故事卡" })` value 計算新合約的月付.

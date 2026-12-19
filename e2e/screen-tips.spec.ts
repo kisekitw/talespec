@@ -8,9 +8,9 @@ test.describe("screen tips", () => {
     await expect(tip).toHaveText(/一次一則故事，大約 25 分鐘。/);
     await expect(tip).not.toContainText("黃色是故事");
     await tip.getByRole("button", { name: "多說一點" }).click();
-    await expect(tip).toContainText("黃色是故事");
+    await expect(tip).toContainText("故事卡在上面");
     await tip.getByRole("button", { name: "少說一點" }).click();
-    await expect(tip).not.toContainText("黃色是故事");
+    await expect(tip).not.toContainText("故事卡在上面");
   });
 
   test("a tip put away stays away after a reload, and can be brought back", async ({ page }) => {
@@ -45,7 +45,7 @@ test.describe("screen tips", () => {
   });
 
   test("every workshop screen has a tip", async ({ page }) => {
-    for (const view of ["sources", "facilitate", "replay", "map", "examples", "scenarios", "trace", "artifacts"]) {
+    for (const view of ["story", "sources", "facilitate", "replay", "map", "examples", "scenarios", "trace", "artifacts"]) {
       await page.goto(`/w/alphorn/${view}`);
       await expect(page.getByTestId("screen-tip"), view).toHaveCount(1);
     }

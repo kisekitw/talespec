@@ -175,9 +175,9 @@ export function VoiceControl({
 
   return (
     <div data-testid="voice-control" className="flex flex-wrap items-center gap-2">
-      <label className="text-xs text-slate-500">
+      <label className="text-xs text-[#555464]">
         語音
-        <select aria-label="語音語言" className="ml-1 rounded border border-slate-200 bg-white px-1 py-0.5" value={lang} onChange={(event) => setLang(event.target.value)}>
+        <select aria-label="語音語言" className="ml-1 rounded border border-[#DBDAF1] bg-white px-1 py-0.5" value={lang} onChange={(event) => setLang(event.target.value)}>
           <option value="zh-TW">中文</option>
           <option value="en-US">English</option>
         </select>
@@ -188,22 +188,22 @@ export function VoiceControl({
             {Array.from({ length: 12 }, (_, index) => (
               <span
                 key={index}
-                className="w-1 rounded-sm bg-[#1570EF]"
+                className="w-1 rounded-sm bg-[#10069F]"
                 style={{ height: `${6 + ((level * 18 + index * 3) % 16)}px` }}
               />
             ))}
           </span>
-          <span data-testid="voice-time" className="text-xs tabular-nums text-slate-600">{formatElapsed(elapsed)}</span>
-          <span data-testid="voice-interim" className="max-w-[220px] truncate text-xs text-slate-500">{interim || "聽取中…"}</span>
-          <button type="button" data-testid="voice-stop" className="rounded-md bg-[#1570EF] px-2 py-1 text-xs text-white" onClick={() => void stop()} disabled={phase === "transcribing"}>
+          <span data-testid="voice-time" className="text-xs tabular-nums text-[#555464]">{formatElapsed(elapsed)}</span>
+          <span data-testid="voice-interim" className="max-w-[220px] truncate text-xs text-[#555464]">{interim || "聽取中…"}</span>
+          <button type="button" data-testid="voice-stop" className="rounded-md bg-[#10069F] px-2 py-1 text-xs text-white" onClick={() => void stop()} disabled={phase === "transcribing"}>
             停止
           </button>
-          <button type="button" data-testid="voice-cancel" className="rounded-md border border-slate-200 px-2 py-1 text-xs" onClick={cancel}>
+          <button type="button" data-testid="voice-cancel" className="rounded-md border border-[#DBDAF1] px-2 py-1 text-xs" onClick={cancel}>
             取消
           </button>
         </>
       ) : (
-        <button type="button" data-testid="voice-mic" className="rounded-md border border-slate-200 px-2 py-1 text-xs" onClick={() => void start()}>
+        <button type="button" data-testid="voice-mic" className="rounded-md border border-[#DBDAF1] px-2 py-1 text-xs" onClick={() => void start()}>
           麥克風
         </button>
       )}

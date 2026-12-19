@@ -15,7 +15,7 @@ Passing this journey means the 阿爾卑斯租車 map shows 步行骨架, 第二
 
 1. Open the home page.
 2. On the card 阿爾卑斯租車, choose 打開.
-3. In the sidebar 工作區, choose 故事地圖.
+3. In the header 工作區, choose 故事地圖.
 4. Read the three release names in the tip. Choose 多說一點.
 
 ## Driving it with Playwright
@@ -27,7 +27,7 @@ node .cursor/skills/verify-talespec/scripts/drive.mjs story-map
 Selectors:
 
 - Home heading 工作區, article 阿爾卑斯租車, link 打開. URL becomes `/w/alphorn/facilitate`.
-- `getByRole("navigation", { name: "工作區" }).getByRole("link", { name: "故事地圖", exact: true })` with `aria-current="page"`.
+- Header `getByRole("navigation", { name: "工作區" }).getByRole("link", { name: "故事地圖", exact: true })` with `aria-current="page"`.
 - `getByTestId("map-screen")` contains 步行骨架, 第二次釋出, and 第三次釋出.
 - `map-screen` `getByTestId("screen-tip")` does not contain 這不是甘特圖.
 - `getByRole("button", { name: "多說一點" })` inside the map, then the tip contains 這不是甘特圖.

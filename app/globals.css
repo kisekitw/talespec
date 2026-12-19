@@ -2,13 +2,23 @@
 
 @theme inline {
   --font-sans: var(--font-inter), var(--font-noto), "Noto Sans TC", sans-serif;
+  --color-ink: #2b2a3e;
+  --color-muted: #555464;
+  --color-brand: #10069f;
+  --color-line: #dbdaf1;
+  --color-fill: #eff2f4;
+  --color-panel: #f6f8f9;
+  --color-actor: #e9ebfa;
+  --color-pending: #f6f5fc;
+  --color-step: #d6defc;
 }
 
 body {
   margin: 0;
-  background: #f8fafc;
-  color: #0f172a;
+  background: #ffffff;
+  color: #2b2a3e;
   font-family: var(--font-sans);
+  line-height: 1.5;
 }
 
 button,
@@ -17,4 +27,9 @@ textarea,
 select,
 summary {
   font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid #10069f;
+  outline-offset: 2px;
 }

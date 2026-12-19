@@ -58,7 +58,7 @@ export function TraceScreen({ workshop }: { workshop: Workshop }) {
       <div className={`grid gap-3 ${graph.nodes.some((node) => node.kind === "source") ? "lg:grid-cols-6" : "lg:grid-cols-5"}`}>
         {order.filter((kind) => kind !== "source" || graph.nodes.some((node) => node.kind === "source")).map((kind) => (
           <section key={kind} className="space-y-2">
-            <h2 className="text-sm text-slate-500">{labels[kind]}</h2>
+            <h2 className="text-sm text-[#555464]">{labels[kind]}</h2>
             {graph.nodes
               .filter((node) => node.kind === kind)
               .map((node) => {
@@ -75,16 +75,16 @@ export function TraceScreen({ workshop }: { workshop: Workshop }) {
                     onClick={() => router.replace(`/w/${workshop.id}/trace?node=${encodeURIComponent(node.id)}`)}
                     className={`block w-full rounded-2xl border px-3 py-2 text-left text-sm leading-5 ${
                       node.id === selected
-                        ? "border-[#9c4a24] bg-slate-50"
+                        ? "border-[#10069F] bg-[#E9EBFA]"
                         : on
-                          ? "border-slate-200 bg-white"
-                          : "border-transparent bg-[#efe6d8] text-[#8a7d70]"
+                          ? "border-[#DBDAF1] bg-white"
+                          : "border-transparent bg-[#F6F8F9] text-[#555464]"
                     }`}
                   >
                     <span className="font-medium">{node.title}</span>
                     {node.detail ? <span className="mt-1 block text-xs">{node.detail}</span> : null}
                     {destination ? (
-                      <Link href={destination} className="mt-1 block text-xs text-[#175CD3] underline" onClick={(event) => event.stopPropagation()}>
+                      <Link href={destination} className="mt-1 block text-xs text-[#10069F] underline" onClick={(event) => event.stopPropagation()}>
                         打開
                       </Link>
                     ) : null}

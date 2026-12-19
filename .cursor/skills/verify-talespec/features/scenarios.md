@@ -15,7 +15,7 @@ Passing this journey means 中型車合約的月付 shows prose containing 897.8
 
 1. Open the home page.
 2. On the card 阿爾卑斯租車, choose 打開.
-3. In the sidebar 工作區, choose 情境.
+3. In the header 工作區, choose 情境.
 4. Choose 中型車合約的月付.
 5. Read the prose. Choose 打開 Gherkin.
 6. Use the sentence link when you want the trace, not as part of the pass check beyond its href.
@@ -28,7 +28,7 @@ node .cursor/skills/verify-talespec/scripts/drive.mjs scenarios
 
 Selectors:
 
-- Article 阿爾卑斯租車, link 打開, sidebar link 情境 with `aria-current="page"`, `getByTestId("scenario-screen")`.
+- Article 阿爾卑斯租車, link 打開, header link 情境 with `aria-current="page"`, `getByTestId("scenario-screen")`.
 - `getByRole("button", { name: "中型車合約的月付" })`. If it is missing, stop.
 - `getByTestId("scenario-prose")` contains 897.80. If it does not, stop. Do not assert a different amount.
 - `getByTestId("gherkin")` count 0. Screenshot `prose-only.png`.

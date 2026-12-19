@@ -19,7 +19,7 @@ export function ScreenTip({ id, summary, more }: { id: string; summary: string; 
         type="button"
         onClick={show}
         data-testid="screen-tip-show"
-        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs text-slate-500 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1570EF]"
+        className="inline-flex min-h-11 items-center gap-1 rounded-full px-2 py-0.5 text-sm text-[#555464] hover:bg-[#EFF2F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10069F]"
       >
         <Lightbulb className="h-3.5 w-3.5" aria-hidden />
         顯示提示
@@ -28,15 +28,15 @@ export function ScreenTip({ id, summary, more }: { id: string; summary: string; 
   }
 
   return (
-    <div role="note" data-testid="screen-tip" data-tip={id} className="flex max-w-3xl items-start gap-2 text-sm leading-6 text-slate-600">
-      <Lightbulb className="mt-1 h-4 w-4 shrink-0 text-amber-500" aria-hidden />
+    <div role="note" data-testid="screen-tip" data-tip={id} className="flex max-w-3xl items-start gap-2 text-base leading-6 text-[#555464]">
+      <Lightbulb className="mt-1 h-4 w-4 shrink-0 text-[#10069F]" aria-hidden />
       <div className="min-w-0 flex-1">
         <p>
           {summary}
           {more ? (
             <button
               type="button"
-              className="ml-2 text-xs text-[#175CD3] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1570EF]"
+              className="ml-2 text-sm text-[#10069F] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10069F]"
               aria-expanded={expanded}
               aria-controls={moreId}
               onClick={() => setExpanded((value) => !value)}
@@ -46,7 +46,7 @@ export function ScreenTip({ id, summary, more }: { id: string; summary: string; 
           ) : null}
         </p>
         {more && expanded ? (
-          <p id={moreId} className="mt-1 text-slate-500">
+          <p id={moreId} className="mt-1 text-[#555464]">
             {more}
           </p>
         ) : null}
@@ -54,8 +54,9 @@ export function ScreenTip({ id, summary, more }: { id: string; summary: string; 
       <button
         type="button"
         onClick={hide}
+        title="收起提示"
         aria-label="收起提示"
-        className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1570EF]"
+        className="inline-flex h-11 w-11 items-center justify-center rounded p-1 text-[#555464] hover:bg-[#EFF2F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#10069F]"
       >
         <X className="h-3.5 w-3.5" aria-hidden />
       </button>

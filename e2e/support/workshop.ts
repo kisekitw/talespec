@@ -1,7 +1,19 @@
 import { expect, type Page } from "@playwright/test";
 
-/** Sidebar navigation, the way a facilitator moves between screens. */
-export async function openView(page: Page, label: "需求資料" | "引導" | "重述" | "故事地圖" | "實例對照" | "情境" | "追溯" | "成果") {
+const supporting = new Set(["需求資料", "引導", "重述", "追溯"]);
+
+/** Workshop navigation: primary steps in the header, supporting tools in the side panel. */
+export async function openView(page: Page, label: "需求資料" | "引導" | "重述" | "領域故事" | "故事地圖" | "實例對照" | "情境" | "追溯" | "成果") {
+  if (supporting.has(label)) {
+    const toggle = page.getByRole("button", { name: "輔助工具", exact: true });
+    const panel = page.getByRole("navigation", { name: "輔助工具" });
+    if (!(await panel.isVisible())) await toggle.click();
+    await expect(panel).toBeVisible();
+    await panel.getByRole("link", { name: label, exact: true }).click();
+    if (!(await panel.isVisible())) await toggle.click();
+    await expect(panel.getByRole("link", { name: label, exact: true })).toHaveAttribute("aria-current", "page");
+    return;
+  }
   await page.getByRole("navigation", { name: "工作區" }).getByRole("link", { name: label, exact: true }).click();
   await expect(page.getByRole("navigation", { name: "工作區" }).getByRole("link", { name: label, exact: true })).toHaveAttribute(
     "aria-current",

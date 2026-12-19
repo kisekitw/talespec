@@ -1,5 +1,6 @@
 /** The screens every workshop has, in navigation order. Each is a route: /w/<workshop>/<view>. */
 export const WORKSHOP_VIEWS = [
+  "story",
   "sources",
   "facilitate",
   "replay",
