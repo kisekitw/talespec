@@ -169,7 +169,7 @@ export function ExampleScreen({ workshop }: { workshop: Workshop }) {
         </IconAction>
         <Button type="button" size="sm" variant="secondary" onClick={() => commit(proposeNote(map, `agent-${Date.now()}`))}>請主持人提議</Button>
       </div>
-      <div className="rounded-lg border border-[#DBDAF1] bg-[#F6F8F9] p-4" data-testid="example-board">
+      <div className="min-w-0 rounded-lg border border-[#DBDAF1] bg-[#F6F8F9] p-3 md:p-4" data-testid="example-board">
         <article className="rounded-md border border-[#DBDAF1] bg-white p-4">
           <input className="w-full bg-transparent text-base font-semibold leading-6" aria-label="故事卡" value={map.story} onFocus={snapshot} onChange={(event) => apply({ type: "edit-story", story: event.target.value, storyDetail: map.storyDetail })} />
           <textarea className="mt-2 w-full bg-transparent text-base leading-6" aria-label="故事說明" value={map.storyDetail} onFocus={snapshot} onChange={(event) => apply({ type: "edit-story", story: map.story, storyDetail: event.target.value })} />
@@ -217,7 +217,7 @@ export function ExampleScreen({ workshop }: { workshop: Workshop }) {
             </Button>
           </div>
         </div>
-        <div className="mt-2 grid items-start gap-2 lg:grid-cols-2">
+        <div className="mt-2 grid min-w-0 items-start gap-2 lg:grid-cols-2">
           {map.rules.map((rule) => {
             const examples = map.examples.filter((example) => example.ruleId === rule.id);
             const open = openRules.includes(rule.id) || Boolean(rule.proposed);
@@ -229,7 +229,7 @@ export function ExampleScreen({ workshop }: { workshop: Workshop }) {
               data-testid="rule-card"
               data-state={open ? "open" : "closed"}
               aria-label={number ? `規則 ${number}` : "主持人提議的規則"}
-              className={`rounded-md border ${rule.proposed ? "border-dashed border-[#10069F] bg-[#F6F5FC]" : "border-[#DBDAF1] bg-white"}`}
+              className={`min-w-0 rounded-md border ${rule.proposed ? "border-dashed border-[#10069F] bg-[#F6F5FC]" : "border-[#DBDAF1] bg-white"}`}
               onDragOver={(event) => event.preventDefault()}
               onDrop={(event) => onDropRule(rule.id, event)}
             >
@@ -241,12 +241,12 @@ export function ExampleScreen({ workshop }: { workshop: Workshop }) {
                 >
                   <span className="min-w-0 flex-1 truncate" data-testid="rule-title">{rule.text}</span>
                   <Badge tone="brand">主持人提議，請採用或不採用</Badge>
-                  <Badge tone="success">{examples.length} 個例子</Badge>
+                  <Badge tone="success" className="shrink-0">{examples.length} 個例子</Badge>
                 </div>
               ) : (
                 <button
                   type="button"
-                  className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-sm leading-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#10069F]"
+                  className="flex min-h-11 w-full min-w-0 items-center gap-2 px-2 py-2 text-left text-sm leading-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#10069F] md:px-3"
                   aria-expanded={open}
                   aria-controls={bodyId}
                   draggable
@@ -256,7 +256,7 @@ export function ExampleScreen({ workshop }: { workshop: Workshop }) {
                   <ChevronRight className={`h-4 w-4 shrink-0 text-[#10069F] transition-transform ${open ? "rotate-90" : ""}`} aria-hidden />
                   <span className="shrink-0 rounded bg-[#E9EBFA] px-1.5 text-xs font-medium text-[#10069F]" data-testid="rule-number">規則 {number}</span>
                   <span className="min-w-0 flex-1 truncate" data-testid="rule-title">{rule.text}</span>
-                  <Badge tone="success">{examples.length} 個例子</Badge>
+                  <Badge tone="success" className="shrink-0">{examples.length} 個例子</Badge>
                 </button>
               )}
               {open ? (

@@ -54,6 +54,16 @@ test("a phone keeps the five steps in the header and every screen within the vie
       await expect(page.getByRole("navigation", { name: "工作區" })).toBeVisible();
       await expect(page.getByRole("button", { name: "輔助工具", exact: true })).toBeVisible();
       expect(await pageOverflow(page), name).toBeLessThanOrEqual(0);
+      if (view === "examples") {
+        const badges = page.getByTestId("rule-card").getByText(/個例子/);
+        await expect(badges.first()).toBeVisible();
+        for (const badge of await badges.all()) {
+          const box = await badge.boundingBox();
+          expect(box, "example count badge").not.toBeNull();
+          expect(box!.x).toBeGreaterThanOrEqual(0);
+          expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+        }
+      }
     });
   }
 });
