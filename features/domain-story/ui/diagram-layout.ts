@@ -19,6 +19,8 @@ export const PICTOGRAM_METRICS = {
   groupPadTop: 22,
   groupPadBottom: 14,
   canvasPad: 40,
+  drillW: 64,
+  drillH: 20,
 } as const;
 
 export type DiagramNode = {
@@ -48,6 +50,10 @@ export type DiagramEdge = {
   number?: number;
   numberX?: number;
   numberY?: number;
+  drillX?: number;
+  drillY?: number;
+  fromId: string;
+  toId: string;
   dashed: boolean;
   sentenceId: string;
   emphasis: boolean;
@@ -218,26 +224,52 @@ function pathHitsNodes(points: Point[], nodes: DiagramNode[], skip: Set<string>)
   return false;
 }
 
+function routeLength(points: Point[]) {
+  return pathLength(points);
+}
+
 function routeEdge(from: DiagramNode, to: DiagramNode, nodes: DiagramNode[]): Point[] {
   const start = attach(from, center(to));
   const end = attach(to, center(from));
   const skip = new Set([from.id, to.id]);
-  const straight = [start, end];
-  if (!pathHitsNodes(straight, nodes, skip)) return straight;
+  const candidates: Point[][] = [[start, end]];
+  candidates.push([start, { x: end.x, y: start.y }, end]);
+  candidates.push([start, { x: start.x, y: end.y }, end]);
   const mid = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
   const dx = end.x - start.x;
   const dy = end.y - start.y;
   const len = Math.hypot(dx, dy) || 1;
   const px = -dy / len;
   const py = dx / len;
-  for (const distance of [48, 76, 108, 148, 196]) {
+  for (const distance of [36, 56, 80, 112, 148, 188, 236]) {
     for (const side of [1, -1]) {
-      const bend = { x: mid.x + px * side * distance, y: mid.y + py * side * distance };
-      const candidate = [start, bend, end];
-      if (!pathHitsNodes(candidate, nodes, skip)) return candidate;
+      candidates.push([start, { x: mid.x + px * side * distance, y: mid.y + py * side * distance }, end]);
     }
   }
-  return straight;
+  for (const node of nodes) {
+    if (skip.has(node.id)) continue;
+    const cx = node.x + node.width / 2;
+    const cy = node.y + node.height / 2;
+    for (const pad of [28, 52, 80, 120]) {
+      const right = node.x + node.width + pad;
+      const left = node.x - pad;
+      const bottom = node.y + node.height + pad;
+      const top = node.y - pad;
+      candidates.push([start, { x: right, y: cy }, end]);
+      candidates.push([start, { x: left, y: cy }, end]);
+      candidates.push([start, { x: cx, y: bottom }, end]);
+      candidates.push([start, { x: cx, y: top }, end]);
+      candidates.push([start, { x: left, y: start.y }, { x: left, y: end.y }, end]);
+      candidates.push([start, { x: right, y: start.y }, { x: right, y: end.y }, end]);
+      candidates.push([start, { x: start.x, y: top }, { x: end.x, y: top }, end]);
+      candidates.push([start, { x: start.x, y: bottom }, { x: end.x, y: bottom }, end]);
+    }
+  }
+  const straightLen = Math.hypot(end.x - start.x, end.y - start.y) || 1;
+  const clear = candidates
+    .filter((points) => !pathHitsNodes(points, nodes, skip))
+    .sort((a, b) => routeLength(a) / straightLen - routeLength(b) / straightLen || a.length - b.length);
+  return clear[0] ?? [start, end];
 }
 
 function pointAlong(points: Point[], distance: number): Point {
@@ -359,6 +391,7 @@ export function layoutDiagramSync(story: DomainStory): DiagramModel {
 
   separate(nodes, 42);
   compactChains(nodes, sentences);
+  staggerSharedCorridors(nodes, sentences);
   separate(nodes, 40);
   placeNotes(nodes, sentences);
   separate(nodes, 36);
@@ -368,6 +401,7 @@ export function layoutDiagramSync(story: DomainStory): DiagramModel {
   let groups = buildGroups(story, sentences, nodes);
   resolveGroupOverlaps(nodes, groups);
   compactChains(nodes, sentences);
+  staggerSharedCorridors(nodes, sentences);
   separate(nodes, 36);
   placeNotes(nodes, sentences);
   const rerouted = buildEdges(nodes, sentences);
@@ -383,12 +417,52 @@ export function layoutDiagramSync(story: DomainStory): DiagramModel {
   separate(nodes, 34);
   settled = buildEdges(nodes, sentences);
   clearNotesFromEdges(nodes, settled);
+  for (let pass = 0; pass < 4; pass += 1) {
+    settled = buildEdges(nodes, sentences);
+    if (!clearEdgesThroughNodes(nodes, settled, sentences)) break;
+    separate(nodes, 32);
+  }
+  settled = buildEdges(nodes, sentences);
+  separate(nodes, 34);
+  compactChains(nodes, sentences);
+  staggerSharedCorridors(nodes, sentences);
+  separate(nodes, 36);
+  groups = buildGroups(story, sentences, nodes);
+  resolveGroupOverlaps(nodes, groups);
+  separate(nodes, 34);
+  settled = buildEdges(nodes, sentences);
+  clearNotesFromCorridors(nodes, settled);
+  clearNotesFromEdges(nodes, settled);
+  separate(nodes, 28);
   settled = buildEdges(nodes, sentences);
   placeBadgesAndLabels(settled, nodes, false);
+  placeDrills(settled, nodes);
+  groups = buildGroups(story, sentences, nodes);
+  resolveGroupOverlaps(nodes, groups);
+  separate(nodes, 30);
+  settled = buildEdges(nodes, sentences);
+  placeBadgesAndLabels(settled, nodes, false);
+  placeDrills(settled, nodes);
   groups = buildGroups(story, sentences, nodes);
   const fitted = fitContent(nodes, settled, groups);
 
   return { width: fitted.width, height: fitted.height, nodes, edges: settled, groups };
+}
+
+function clearNotesFromCorridors(nodes: DiagramNode[], edges: DiagramEdge[]) {
+  for (const note of nodes.filter((node) => node.kind === "note")) {
+    for (const edge of edges) {
+      if (edge.id === `${note.sentenceIds[0]}-note`) continue;
+      const start = edge.points[0]!;
+      const end = edge.points[edge.points.length - 1]!;
+      if (!segmentHitsBox(start, end, boxOf(note), 6)) continue;
+      const dx = end.x - start.x;
+      const dy = end.y - start.y;
+      const len = Math.hypot(dx, dy) || 1;
+      note.x += (-dy / len) * (note.width / 2 + 36);
+      note.y += (dx / len) * (note.height / 2 + 36);
+    }
+  }
 }
 
 function clearNotesFromEdges(nodes: DiagramNode[], edges: DiagramEdge[]) {
@@ -438,6 +512,66 @@ function compactChains(nodes: DiagramNode[], sentences: Sentence[]) {
       }
     }
   }
+}
+
+function staggerSharedCorridors(nodes: DiagramNode[], sentences: Sentence[]) {
+  const groups = new Map<string, Sentence[]>();
+  for (const sentence of sentences) {
+    if (!sentence.receiverId) continue;
+    const key = [sentence.actorId, sentence.receiverId].sort().join("|");
+    const list = groups.get(key) ?? [];
+    list.push(sentence);
+    groups.set(key, list);
+  }
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  for (const group of groups.values()) {
+    if (group.length < 2) continue;
+    const first = group[0]!;
+    const actor = byId.get(first.actorId);
+    const receiver = byId.get(first.receiverId!);
+    if (!actor || !receiver) continue;
+    const ax = actor.x + actor.width / 2;
+    const ay = actor.y + actor.height / 2;
+    const bx = receiver.x + receiver.width / 2;
+    const by = receiver.y + receiver.height / 2;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const len = Math.hypot(dx, dy) || 1;
+    const px = -dy / len;
+    const py = dx / len;
+    group.forEach((sentence, index) => {
+      const object = byId.get(sentence.objectId);
+      if (!object || object.kind !== "object") return;
+      const t = 0.36 + (index % 2) * 0.22;
+      const side = index % 2 === 0 ? 1 : -1;
+      object.x = ax + dx * t + px * side * 86 - object.width / 2;
+      object.y = ay + dy * t + py * side * 86 - object.height / 2;
+    });
+  }
+}
+
+function clearEdgesThroughNodes(nodes: DiagramNode[], edges: DiagramEdge[], sentences: Sentence[]) {
+  let moved = false;
+  for (const edge of edges) {
+    if (edge.id.endsWith("-note")) continue;
+    for (const node of nodes) {
+      if (node.id === edge.fromId || node.id === edge.toId || node.kind === "actor") continue;
+      const hitNode = edge.points.some(
+        (_, index) => index < edge.points.length - 1 && segmentHitsBox(edge.points[index]!, edge.points[index + 1]!, boxOf(node), 2),
+      );
+      if (!hitNode) continue;
+      const start = edge.points[0]!;
+      const end = edge.points[edge.points.length - 1]!;
+      const dx = end.x - start.x;
+      const dy = end.y - start.y;
+      const len = Math.hypot(dx, dy) || 1;
+      node.x += (-dy / len) * 48;
+      node.y += (dx / len) * 48;
+      moved = true;
+    }
+  }
+  void sentences;
+  return moved;
 }
 
 function pullToward(node: DiagramNode, anchor: DiagramNode, target: number) {
@@ -524,6 +658,8 @@ function buildEdges(nodes: DiagramNode[], sentences: Sentence[]): DiagramEdge[] 
       labelW: metrics.width,
       labelH: metrics.height,
       number: numbered ? sentence.number : undefined,
+      fromId: from.id,
+      toId: to.id,
       dashed,
       sentenceId: sentence.id,
       emphasis: Boolean(sentence.differs),
@@ -550,6 +686,29 @@ function buildEdges(nodes: DiagramNode[], sentences: Sentence[]): DiagramEdge[] 
     }
   }
   return edges;
+}
+
+function placeDrills(edges: DiagramEdge[], nodes: DiagramNode[]) {
+  const placed: Box[] = [];
+  for (const edge of edges) {
+    if (!edge.number) continue;
+    const target = nodes.find((node) => node.id === edge.toId);
+    if (!target) continue;
+    const candidates = [
+      { x: target.x + target.width / 2 - PICTOGRAM_METRICS.drillW / 2, y: target.y - PICTOGRAM_METRICS.drillH - 8 },
+      { x: target.x + target.width + 8, y: target.y + 8 },
+      { x: target.x - PICTOGRAM_METRICS.drillW - 8, y: target.y + 8 },
+      { x: target.x + target.width / 2 - PICTOGRAM_METRICS.drillW / 2, y: target.y + target.height + 8 },
+    ];
+    const chosen =
+      candidates.find((slot) => {
+        const box = { x: slot.x, y: slot.y, w: PICTOGRAM_METRICS.drillW, h: PICTOGRAM_METRICS.drillH };
+        return !nodes.some((node) => hit(box, boxOf(node), 4)) && !placed.some((other) => hit(box, other, 4));
+      }) ?? candidates[0]!;
+    edge.drillX = chosen.x;
+    edge.drillY = chosen.y;
+    placed.push({ x: chosen.x, y: chosen.y, w: PICTOGRAM_METRICS.drillW, h: PICTOGRAM_METRICS.drillH });
+  }
 }
 
 function placeBadgesAndLabels(edges: DiagramEdge[], nodes: DiagramNode[], nudgeNotes = true) {
@@ -803,6 +962,9 @@ function fitContent(nodes: DiagramNode[], edges: DiagramEdge[], groups: DiagramG
     ...edges
       .filter((edge) => edge.numberX != null && edge.numberY != null)
       .map((edge) => ({ x: edge.numberX! - 14, y: edge.numberY! - 14, w: 28, h: 28 })),
+    ...edges
+      .filter((edge) => edge.drillX != null && edge.drillY != null)
+      .map((edge) => ({ x: edge.drillX!, y: edge.drillY!, w: PICTOGRAM_METRICS.drillW, h: PICTOGRAM_METRICS.drillH })),
     ...groups.map((group) => ({ x: group.x, y: group.y, w: Math.max(group.w, group.label.length * 11 + 16), h: group.h })),
   ];
   const pad = PICTOGRAM_METRICS.canvasPad;
@@ -818,6 +980,8 @@ function fitContent(nodes: DiagramNode[], edges: DiagramEdge[], groups: DiagramG
     edge.labelY += dy;
     if (edge.numberX != null) edge.numberX += dx;
     if (edge.numberY != null) edge.numberY += dy;
+    if (edge.drillX != null) edge.drillX += dx;
+    if (edge.drillY != null) edge.drillY += dy;
   }
   for (const group of groups) {
     group.x += dx;
@@ -827,12 +991,14 @@ function fitContent(nodes: DiagramNode[], edges: DiagramEdge[], groups: DiagramG
     ...nodes.map((node) => node.x + node.width),
     ...edges.filter((edge) => edge.label).map((edge) => edge.labelX + edge.labelW),
     ...edges.filter((edge) => edge.numberX != null).map((edge) => edge.numberX! + 14),
+    ...edges.filter((edge) => edge.drillX != null).map((edge) => edge.drillX! + PICTOGRAM_METRICS.drillW),
     ...groups.map((group) => group.x + Math.max(group.w, group.label.length * 11 + 16)),
   );
   const height = Math.max(
     ...nodes.map((node) => node.y + node.height),
     ...edges.filter((edge) => edge.label).map((edge) => edge.labelY + edge.labelH),
     ...edges.filter((edge) => edge.numberY != null).map((edge) => edge.numberY! + 14),
+    ...edges.filter((edge) => edge.drillY != null).map((edge) => edge.drillY! + PICTOGRAM_METRICS.drillH),
     ...groups.map((group) => group.y + group.h),
   );
   return { width: width + pad, height: height + pad };

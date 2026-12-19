@@ -177,6 +177,7 @@ async function canvasGeometry(page) {
     svg.querySelectorAll("[data-testid='pictogram-number']").forEach((el) => take(el, "number", el.getAttribute("data-edge-id") ?? "number"));
     svg.querySelectorAll("[data-testid='pictogram-group']").forEach((el) => take(el, "group", el.getAttribute("data-group-id") ?? "group"));
     svg.querySelectorAll("[data-testid='pictogram-group-label']").forEach((el) => take(el, "group-label", el.getAttribute("data-group-id") ?? "group-label"));
+    svg.querySelectorAll("[data-testid='pictogram-drill']").forEach((el) => take(el, "drill", el.getAttribute("data-sentence-id") ?? "drill"));
     const overlaps = (a, b) => a.x < b.x + b.w - 1 && a.x + a.w - 1 > b.x && a.y < b.y + b.h - 1 && a.y + a.h - 1 > b.y;
     const nodes = items.filter((item) => item.kind === "actor" || item.kind === "object");
     const notes = items.filter((item) => item.kind === "note");
@@ -191,6 +192,9 @@ async function canvasGeometry(page) {
       for (const node of nodes) if (overlaps(note, node)) problems.push(`note ${note.id} overlaps ${node.id}`);
       for (const label of labels) if (overlaps(note, label)) problems.push(`note ${note.id} overlaps ${label.id}`);
     }
+    for (const drill of items.filter((item) => item.kind === "drill")) {
+      for (const node of nodes) if (overlaps(drill, node)) problems.push(`drill ${drill.id} overlaps ${node.id}`);
+    }
     for (const item of [...nodes, ...notes, ...items.filter((entry) => entry.kind === "group" || entry.kind === "group-label" || entry.kind === "edge-label" || entry.kind === "number")]) {
       if (item.x < canvas.x - 1 || item.y < canvas.y - 1 || item.x + item.w > canvas.x + canvas.w + 1 || item.y + item.h > canvas.y + canvas.h + 1) {
         problems.push(`${item.kind} ${item.id} is clipped by the canvas`);
@@ -203,6 +207,20 @@ async function canvasGeometry(page) {
       const length = edge.getTotalLength();
       const ctm = edge.getScreenCTM();
       if (!ctm) continue;
+      const ends = new Set([edge.getAttribute("data-from") ?? "", edge.getAttribute("data-to") ?? ""]);
+      for (const node of svg.querySelectorAll("[data-testid='pictogram-node']")) {
+        const nodeId = node.getAttribute("data-node-id") ?? "";
+        if (ends.has(nodeId)) continue;
+        const box = node.getBoundingClientRect();
+        for (let distance = 0; distance <= length; distance += 4) {
+          const point = edge.getPointAtLength(distance);
+          const screen = new DOMPoint(point.x, point.y).matrixTransform(ctm);
+          if (screen.x >= box.x + 2 && screen.x <= box.right - 2 && screen.y >= box.y + 2 && screen.y <= box.bottom - 2) {
+            problems.push(`${edgeId} passes through ${nodeId}`);
+            break;
+          }
+        }
+      }
       for (const note of notesEls) {
         const box = note.getBoundingClientRect();
         for (let distance = 0; distance <= length; distance += 4) {

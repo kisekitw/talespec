@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { DomainStory } from "@/features/domain-story/domain/model";
-import { layoutDiagram, type DiagramEdge, type DiagramGroup, type DiagramModel, type DiagramNode } from "@/features/domain-story/ui/diagram-layout";
+import {
+  layoutDiagram,
+  PICTOGRAM_METRICS,
+  type DiagramEdge,
+  type DiagramGroup,
+  type DiagramModel,
+  type DiagramNode,
+} from "@/features/domain-story/ui/diagram-layout";
 import { workshops } from "@/features/workshop/domain/catalog";
 
 type Box = { id: string; x: number; y: number; w: number; h: number };
@@ -62,7 +69,43 @@ function estimateLabelWidth(name: string, nameEn: string) {
   return Math.max(widthOf(name, 15), widthOf(nameEn, 11));
 }
 
-function assertClean(diagram: DiagramModel, storyId: string) {
+function edgeEnds(story: DomainStory, edge: DiagramEdge): Set<string> {
+  const sentence = story.sentences.find((item) => item.id === edge.sentenceId);
+  const ends = new Set<string>();
+  if (!sentence) return ends;
+  if (edge.id.endsWith("-verb")) {
+    ends.add(sentence.actorId);
+    ends.add(sentence.objectId);
+  } else if (edge.id.endsWith("-to") && sentence.receiverId) {
+    const last = sentence.links.at(-1)?.objectId ?? sentence.objectId;
+    ends.add(last);
+    ends.add(sentence.receiverId);
+  } else if (edge.id.endsWith("-note")) {
+    ends.add(sentence.objectId);
+    ends.add(`note:${sentence.id}`);
+  } else {
+    const link = sentence.links.find((item) => edge.id.endsWith(`-${item.objectId}`));
+    if (link) {
+      const index = sentence.links.indexOf(link);
+      ends.add(index === 0 ? sentence.objectId : sentence.links[index - 1]!.objectId);
+      ends.add(link.objectId);
+    }
+  }
+  return ends;
+}
+
+function drillBox(diagram: DiagramModel, edge: DiagramEdge): Box | null {
+  if (!edge.number) return null;
+  if (edge.drillX != null && edge.drillY != null) {
+    return { id: `${edge.id}-drill`, x: edge.drillX, y: edge.drillY, w: PICTOGRAM_METRICS.drillW, h: PICTOGRAM_METRICS.drillH };
+  }
+  const at = edge.points.at(-1);
+  if (!at) return null;
+  return { id: `${edge.id}-drill`, x: at.x + 8, y: at.y - 28, w: 64, h: 20 };
+}
+
+function assertClean(diagram: DiagramModel, story: DomainStory) {
+  const storyId = story.id;
   const nodes = diagram.nodes.map(nodeBox);
   const notes = diagram.nodes.filter((node) => node.kind === "note");
   const labels = diagram.edges.map(labelBox).filter((box): box is Box => Boolean(box));
@@ -101,6 +144,47 @@ function assertClean(diagram: DiagramModel, storyId: string) {
     for (const other of badges) {
       if (other.id <= badge.id) continue;
       expect(overlaps(badge, other, 1), `${storyId} ${badge.id} overlaps ${other.id}`).toBe(false);
+    }
+  }
+
+  for (const edge of diagram.edges) {
+    if (edge.id.endsWith("-note")) continue;
+    const ends = edgeEnds(story, edge);
+    for (const node of diagram.nodes) {
+      if (ends.has(node.id)) continue;
+      for (let index = 0; index < edge.points.length - 1; index += 1) {
+        expect(
+          segmentHitsBox(edge.points[index]!, edge.points[index + 1]!, nodeBox(node), 1),
+          `${storyId} ${edge.id} passes through ${node.id}`,
+        ).toBe(false);
+      }
+    }
+    if (edge.points.length > 2) {
+      const start = edge.points[0]!;
+      const end = edge.points.at(-1)!;
+      const straight = Math.hypot(end.x - start.x, end.y - start.y) || 1;
+      let length = 0;
+      for (let index = 0; index < edge.points.length - 1; index += 1) {
+        length += Math.hypot(edge.points[index + 1]!.x - edge.points[index]!.x, edge.points[index + 1]!.y - edge.points[index]!.y);
+      }
+      expect(length / straight, `${storyId} ${edge.id} dogleg`).toBeLessThan(1.85);
+    }
+  }
+
+  for (const edge of diagram.edges) {
+    const drill = drillBox(diagram, edge);
+    if (!drill) continue;
+    for (const node of diagram.nodes) {
+      if (node.kind === "note") continue;
+      const icon = {
+        id: `${node.id}-icon`,
+        x: node.x + node.width / 2 - 18,
+        y: node.y + PICTOGRAM_METRICS.iconCy - 18,
+        w: 36,
+        h: 36,
+      };
+      expect(overlaps(drill, icon, 2), `${storyId} drill ${drill.id} overlaps ${node.id} icon`).toBe(false);
+      expect(overlaps(drill, nodeBox(node), 2), `${storyId} drill ${drill.id} overlaps ${node.id}`).toBe(false);
     }
   }
 
@@ -171,7 +255,7 @@ describe("laid-out pictogram geometry", () => {
   it("keeps nodes, labels, badges, notes, and groups apart on every demo story", async () => {
     for (const workshop of workshops) {
       for (const story of workshop.stories) {
-        assertClean(await layoutDiagram(story), story.id);
+        assertClean(await layoutDiagram(story), story);
       }
     }
   });
@@ -181,6 +265,6 @@ describe("laid-out pictogram geometry", () => {
     const diagram = await layoutDiagram(story);
     expect(diagram.nodes.some((node) => node.id === "m1-poster")).toBe(true);
     expect(diagram.nodes.some((node) => node.id === "note:M1-7")).toBe(true);
-    assertClean(diagram, story.id);
+    assertClean(diagram, story);
   });
 });

@@ -242,6 +242,8 @@ export function Pictogram({
                   <path
                     data-testid="pictogram-edge"
                     data-edge-id={edge.id}
+                    data-from={edge.fromId}
+                    data-to={edge.toId}
                     d={edgePath(edge.points)}
                     fill="none"
                     stroke={color}
@@ -331,12 +333,14 @@ export function Pictogram({
             {model.edges
               .filter((edge) => edge.number && drillSentenceIds.includes(edge.sentenceId))
               .map((edge) => {
-                const at = edge.points.at(-1);
-                if (!at) return null;
+                const x = edge.drillX ?? (edge.points.at(-1)?.x ?? 0) + 8;
+                const y = edge.drillY ?? (edge.points.at(-1)?.y ?? 0) - 28;
                 return (
                   <g
                     key={`drill-${edge.sentenceId}`}
-                    transform={`translate(${at.x + 8} ${at.y - 28})`}
+                    data-testid="pictogram-drill"
+                    data-sentence-id={edge.sentenceId}
+                    transform={`translate(${x} ${y})`}
                     style={{ cursor: "pointer" }}
                     onPointerDown={(event) => event.stopPropagation()}
                     onClick={(event) => {
@@ -344,7 +348,7 @@ export function Pictogram({
                       onDrill?.(edge.sentenceId);
                     }}
                   >
-                    <rect width="64" height="20" rx="10" fill="#fff" stroke="#10069F" />
+                    <rect width={PICTOGRAM_METRICS.drillW} height={PICTOGRAM_METRICS.drillH} rx="10" fill="#fff" stroke="#10069F" />
                     <text x="32" y="14" textAnchor="middle" fontSize="11" fill="#10069F">
                       更細
                     </text>

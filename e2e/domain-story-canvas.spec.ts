@@ -56,12 +56,31 @@ async function canvasBoxes(page: Page) {
     });
     const edgeHits: { noteId: string; edgeId: string }[] = [];
     const notes = [...svg.querySelectorAll("[data-testid='pictogram-note']")];
+    svg.querySelectorAll("[data-testid='pictogram-drill']").forEach((el, index) => {
+      take(el, "drill", el.getAttribute("data-sentence-id") ?? `drill-${index}`);
+    });
+    const nodeHits: { nodeId: string; edgeId: string }[] = [];
+    const nodeEls = [...svg.querySelectorAll("[data-testid='pictogram-node']")];
     svg.querySelectorAll("[data-testid='pictogram-edge']").forEach((el) => {
       const edgeId = el.getAttribute("data-edge-id") ?? "";
       if (edgeId.endsWith("-note") || !(el instanceof SVGGeometryElement)) return;
       const length = el.getTotalLength();
       const ctm = el.getScreenCTM();
       if (!ctm) return;
+      const ends = new Set([el.getAttribute("data-from") ?? "", el.getAttribute("data-to") ?? ""]);
+      for (const node of nodeEls) {
+        const nodeId = node.getAttribute("data-node-id") ?? "";
+        if (ends.has(nodeId)) continue;
+        const box = node.getBoundingClientRect();
+        for (let distance = 0; distance <= length; distance += 4) {
+          const point = el.getPointAtLength(distance);
+          const screen = new DOMPoint(point.x, point.y).matrixTransform(ctm);
+          if (screen.x >= box.x + 2 && screen.x <= box.x + box.width - 2 && screen.y >= box.y + 2 && screen.y <= box.y + box.height - 2) {
+            nodeHits.push({ nodeId, edgeId });
+            break;
+          }
+        }
+      }
       for (const note of notes) {
         const box = note.getBoundingClientRect();
         let hit = false;
@@ -81,6 +100,7 @@ async function canvasBoxes(page: Page) {
       canvas: { x: canvas.x, y: canvas.y, w: canvas.width, h: canvas.height },
       items,
       edgeHits,
+      nodeHits,
     };
   });
 }
@@ -119,8 +139,15 @@ function assertCanvas(label: string, snapshot: Awaited<ReturnType<typeof canvasB
     }
   }
   expect(snapshot.edgeHits, `${label} notes sit on arrows`).toEqual([]);
+  expect(snapshot.nodeHits, `${label} arrows pass through nodes`).toEqual([]);
 
-  const clipped = [...nodeBodies, ...notes, ...groups, ...labels, ...items.filter((item) => item.kind === "number")];
+  for (const drill of items.filter((item) => item.kind === "drill")) {
+    for (const node of nodeBodies) {
+      expect(overlaps(drill, node, 1), `${label} drill ${drill.id} overlaps ${node.id}`).toBe(false);
+    }
+  }
+
+  const clipped = [...nodeBodies, ...notes, ...groups, ...labels, ...items.filter((item) => item.kind === "number" || item.kind === "drill")];
   for (const item of clipped) {
     expect(item.x, `${label} ${item.id} clipped left`).toBeGreaterThanOrEqual(canvas.x - 1);
     expect(item.y, `${label} ${item.id} clipped top`).toBeGreaterThanOrEqual(canvas.y - 1);
