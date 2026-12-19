@@ -39,7 +39,17 @@ async function fitViewport() {
   await resetScroll();
 }
 
+async function waitForDiagram() {
+  const pictogram = page.getByTestId("pictogram");
+  if (!(await pictogram.count())) return;
+  await pictogram.waitFor();
+  if ((await pictogram.getAttribute("data-view")) !== "diagram") return;
+  await page.getByTestId("diagram-canvas").waitFor();
+  await page.getByTestId("diagram-node").first().waitFor();
+}
+
 async function fitDiagram() {
+  await waitForDiagram();
   const fit = page.getByRole("button", { name: "適合畫面" });
   if (await fit.count()) await fit.click();
 }
@@ -74,7 +84,7 @@ for (let i = 0; i < 8; i += 1) {
   await page.locator("[data-testid='suggestion']").first().click();
   await page.waitForTimeout(80);
 }
-await page.getByRole("button", { name: "適合畫面" }).waitFor();
+await waitForDiagram();
 await page.waitForTimeout(400);
 const chat = await page.locator("[data-testid='chat-log']").innerText();
 if (!chat.includes("第 4 句")) throw new Error(`facilitation did not reach sentence 4:\n${chat}`);
@@ -118,7 +128,7 @@ await fitDiagram();
 await shot("01d-story-map-facilitation.png");
 
 await page.goto(`${base}/w/metropolis/replay?story=M2&n=4`, { waitUntil: "networkidle" });
-await page.getByRole("button", { name: "適合畫面" }).waitFor();
+await waitForDiagram();
 await page.waitForTimeout(500);
 const line = await page.locator("[data-testid='replay-line']").innerText();
 if (!line.includes("收銀員")) throw new Error(line);
@@ -132,11 +142,11 @@ const nextLine = await page.locator("[data-testid='replay-line']").innerText();
 if (!nextLine.includes("選定")) throw new Error(nextLine);
 
 await page.goto(`${base}/w/metropolis/replay?story=M2&n=2`, { waitUntil: "networkidle" });
-await page.getByRole("button", { name: "適合畫面" }).waitFor();
+await waitForDiagram();
 await fitDiagram();
 await page.locator("[data-testid='pictogram']").screenshot({ path: `${out}after-diagram-metropolis.png` });
 await page.goto(`${base}/w/metropolis/replay?story=M2&n=6`, { waitUntil: "networkidle" });
-await page.getByRole("button", { name: "適合畫面" }).waitFor();
+await waitForDiagram();
 await fitDiagram();
 await page.locator("[data-testid='pictogram']").screenshot({ path: `${out}after-diagram-metropolis-full.png` });
 await shot("02b-replay-metropolis.png");
